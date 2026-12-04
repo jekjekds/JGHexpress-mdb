@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>JGH Student Records · Elective 3</title>
+  <link rel="stylesheet" href="/theme.css">
+  <link rel="stylesheet" href="/system.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header><a class="brand" href="/" aria-label="JGH Student Records home"><span class="brand-mark" aria-hidden="true">JGH</span><span>Student Records<small>STUDENT MANAGEMENT SYSTEM</small></span></a><nav aria-label="Main navigation"><a href="#directory-title" class="nav-active"><svg class="icon " aria-hidden="true"><use href="/icons.svg#students"></use></svg>Directory</a></nav><span class="module">ELECTIVE 3</span></header>
+  <main>
+    <div class="system-toolbar"><div class="breadcrumb">JGH Workspace <span>/</span> Student management</div><div class="workspace-identity"><svg class="icon" aria-hidden="true"><use href="/icons.svg#course"></use></svg><span>Academic workspace</span><span class="workspace-avatar" aria-hidden="true">JGH</span></div></div>
+    <div class="page-heading">
+      <div><p class="page-kicker">STUDENT MANAGEMENT</p><h1>Student records<span class="title-dot">.</span></h1><p class="subtitle">Manage student information, update details, and keep your directory organized.</p></div>
+      <p class="record-total"><svg class="icon total-icon" aria-hidden="true"><use href="/icons.svg#students"></use></svg><span class="total-label">IN YOUR DIRECTORY</span><strong id="student-count">&mdash;</strong><span>registered students</span></p>
+    </div>
+    <p id="message" role="status" aria-live="polite" hidden></p>
+    <div class="workspace">
+      <section class="panel directory" aria-labelledby="directory-title">
+        <div class="directory-top"><div class="section-heading"><span class="section-icon"><svg class="icon " aria-hidden="true"><use href="/icons.svg#students"></use></svg></span><div><h2 id="directory-title">Student directory</h2><p>Your latest student records, all in one place.</p></div></div><div class="directory-actions"><button id="open-add-student" type="button" data-open-student aria-haspopup="dialog" aria-controls="student-dialog"><svg class="icon" aria-hidden="true"><use href="/icons.svg#add"></use></svg>Add student</button><button id="refresh" class="secondary" type="button"><svg class="icon " aria-hidden="true"><use href="/icons.svg#refresh"></use></svg>Refresh</button></div></div>
+        <label class="search-label" for="search">Find a student</label><div class="search-wrap"><svg class="icon " aria-hidden="true"><use href="/icons.svg#search"></use></svg><input id="search" type="search" placeholder="Search by name, course, or email…">
+        </div>
+        <div class="table-wrap"><table><thead><tr><th>Student</th><th>Course / Year</th><th>Contact</th><th>Actions</th></tr></thead><tbody id="student-list"><tr><td colspan="4" class="empty">Loading student records…</td></tr></tbody></table></div>
+        <p class="directory-note" id="result-count" aria-live="polite">Connecting to your directory…</p>
+      </section>
+    </div>
+    <footer><span class="footer-brand">JGH<span>.</span> <small>Student Records</small></span><span>Made for students. Built for possibilities.</span></footer>
+  </main>
+  <dialog id="student-dialog" aria-labelledby="form-title" aria-describedby="form-description">
+      <section class="panel form-panel">
+        <div class="section-heading"><span class="section-icon"><svg class="icon " aria-hidden="true"><use href="/icons.svg#add"></use></svg></span><div><h2 id="form-title">Add a student</h2><p id="form-description">Start with the details below.</p></div></div>
+        <button id="close-student-dialog" class="modal-close secondary" type="button" aria-label="Close student form">&times;</button>
+        <p id="form-message" class="modal-message" role="alert" hidden></p>
+        <form id="student-form" action="/students" method="post">
+          <div class="form-field">
+          <label for="name">Full name <span>*</span></label>
+          <div class="input-wrap"><svg class="icon " aria-hidden="true"><use href="/icons.svg#person"></use></svg><input id="name" name="name" placeholder="e.g. Juan Dela Cruz" maxlength="120" autocomplete="name" required></div>
+          </div>
+          <div class="form-field">
+          <label for="course">Course <span>*</span></label>
+          <div class="input-wrap"><svg class="icon " aria-hidden="true"><use href="/icons.svg#course"></use></svg><input id="course" name="course" placeholder="e.g. BS Information Technology" maxlength="120" required></div>
+          </div>
+          <div class="form-field">
+          <label for="yearLevel">Year level <span>*</span></label>
+          <div class="input-wrap"><svg class="icon " aria-hidden="true"><use href="/icons.svg#year"></use></svg><input id="yearLevel" name="yearLevel" type="number" min="1" max="6" step="1" placeholder="Enter year (1–6)" required></div>
+          </div>
+          <div class="form-field">
+          <label for="email">Email address <span>*</span></label>
+          <div class="input-wrap"><svg class="icon " aria-hidden="true"><use href="/icons.svg#email"></use></svg><input id="email" name="email" type="email" placeholder="student@example.com" maxlength="254" autocomplete="email" required></div>
+          </div>
+          <div class="form-field">
+          <label for="contact">Contact number <small>Optional</small></label>
+          <div class="input-wrap"><svg class="icon " aria-hidden="true"><use href="/icons.svg#phone"></use></svg><input id="contact" name="contact" type="tel" placeholder="e.g. 0917 123 4567" maxlength="30" autocomplete="tel"></div>
+          </div>
+          <div class="form-actions"><button id="save-button" type="submit"><svg class="icon " aria-hidden="true"><use href="/icons.svg#add"></use></svg>Add student</button><button id="cancel-edit" class="secondary" type="button">Cancel</button></div>
+          <p class="form-note">Fields marked * are required. Select Add student or Save changes to save the details.</p>
+        </form>
+      </section>
+  </dialog>
+  <dialog id="delete-dialog" aria-labelledby="delete-title"><h2 id="delete-title">Delete student?</h2><p id="delete-description"></p><p>This permanently removes the record.</p><form method="dialog" class="dialog-actions"><button value="cancel" class="secondary">Keep student</button><button id="confirm-delete" value="delete" class="danger">Delete student</button></form></dialog>
+</body>
+</html>

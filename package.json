@@ -1,0 +1,18 @@
+{
+  "name": "jgh-express-mdb",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Elective 3 student CRUD with Express, Mongoose, and HTML forms",
+  "main": "app.js",
+  "scripts": {
+    "start": "node app.js",
+    "dev": "node --watch app.js",
+    "test": "node --test"
+  },
+  "engines": { "node": ">=20.19" },
+  "dependencies": {
+    "dotenv": "^17.2.3",
+    "express": "^5.1.0",
+    "mongoose": "^9.0.0"
+  }
+}
