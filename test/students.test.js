@@ -4,6 +4,7 @@ const { once } = require('node:events');
 const mongoose = require('mongoose');
 const app = require('../app');
 const Student = require('../models/Student');
+const Teacher = require('../models/Teacher');
 const User = require('../models/User');
 
 test('Student and Teacher role registration, login, and CRUD persist in MongoDB', async t => {
@@ -19,7 +20,7 @@ test('Student and Teacher role registration, login, and CRUD persist in MongoDB'
     await mongoose.disconnect();
   });
   await once(server, 'listening');
-  await Promise.all([Student.init(), User.init()]);
+  await Promise.all([Student.init(), Teacher.init(), User.init()]);
   const base = `http://127.0.0.1:${server.address().port}`;
 
   // Static page and assets
@@ -115,6 +116,30 @@ test('Student and Teacher role registration, login, and CRUD persist in MongoDB'
 
   // Student 2 can now see the record created for her email by the Teacher
   assert.equal((await api('/api/students', 'GET', undefined, student2Auth.token)).data.length, 1);
+
+  // Teacher List CRUD is strictly Teacher-only (Students get 403 on all teacher routes)
+  const tInput = {
+    name: 'Prof. Maria Santos',
+    department: 'College of Computer Studies',
+    subject: 'Elective 3',
+    email: 'maria.prof@jgh.edu',
+    contact: '09171234567'
+  };
+  assert.equal((await api('/api/teachers', 'GET', undefined, student1Auth.token)).status, 403);
+  assert.equal((await api('/api/teachers', 'POST', tInput, student1Auth.token)).status, 403);
+
+  const tCreated = await api('/api/teachers', 'POST', tInput, teacherAuth.token);
+  assert.equal(tCreated.status, 201);
+  assert.equal((await api('/api/teachers', 'GET', undefined, teacherAuth.token)).data.length, 1);
+  const tUpdated = await api(
+    `/api/teachers/${tCreated.data._id}`,
+    'PUT',
+    { ...tInput, subject: 'Web & Mobile 1' },
+    teacherAuth.token
+  );
+  assert.equal(tUpdated.status, 200);
+  assert.equal(tUpdated.data.subject, 'Web & Mobile 1');
+  assert.equal((await api(`/api/teachers/${tCreated.data._id}`, 'DELETE', undefined, teacherAuth.token)).status, 204);
 
   // Delete cleanup
   assert.equal((await api(`/api/students/${s1Created.data._id}`, 'DELETE', undefined, student1Auth.token)).status, 204);

@@ -1830,6 +1830,8 @@ body:has(dialog[open]) { overflow: hidden; }
   .hero-bar { flex-direction: column; align-items: flex-start; }
   .hero-actions { width: 100%; flex-wrap: wrap; }
   .hero-actions button { flex: 1; }
+  .workspace-tabs { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
+  .workspace-tab { padding: 8px 10px; font-size: 12.5px; }
   .directory-header { padding: 18px; }
   .filter-bar { width: 100%; justify-content: stretch; }
   .search-wrap { max-width: none; min-width: 100%; }

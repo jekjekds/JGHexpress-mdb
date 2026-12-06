@@ -1,5 +1,6 @@
 const mongoose = require('mongoose');
 const Student = require('../models/Student');
+const Teacher = require('../models/Teacher');
 const User = require('../models/User');
 
 const connectDB = async () => {
@@ -14,7 +15,7 @@ const connectDB = async () => {
     } catch (error) {
       if (![26, 27].includes(error.code)) throw error;
     }
-    await Promise.all([Student.init(), User.init()]);
+    await Promise.all([Student.init(), Teacher.init(), User.init()]);
     console.log('MongoDB Connected Successfully');
   } catch (error) {
     console.error('Database Connection Failed:', error.message);

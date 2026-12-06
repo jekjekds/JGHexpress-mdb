@@ -15,22 +15,40 @@ const userEmailEl = document.querySelector('#user-email');
 const roleBadge = document.querySelector('#role-badge');
 const roleBadgeText = document.querySelector('#role-badge-text');
 
-// Hero, Teacher insights & directory elements
+// Hero, Teacher switcher, insights & stats elements
 const heroKicker = document.querySelector('#hero-kicker');
 const heroTitle = document.querySelector('#hero-title');
 const heroSubtitle = document.querySelector('#hero-subtitle');
+const openAddStudentBtn = document.querySelector('#open-add-student');
 const addStudentLabel = document.querySelector('#add-student-label');
+const openAddTeacherBtn = document.querySelector('#open-add-teacher');
 const exportCsvBtn = document.querySelector('#export-csv');
+const teacherViewTabs = document.querySelector('#teacher-view-tabs');
+const viewTabStudents = document.querySelector('#view-tab-students');
+const viewTabTeachers = document.querySelector('#view-tab-teachers');
+const tabStudentCount = document.querySelector('#tab-student-count');
+const tabTeacherCount = document.querySelector('#tab-teacher-count');
+const studentsPanel = document.querySelector('#students-panel');
+const teachersPanel = document.querySelector('#teachers-panel');
 const teacherInsights = document.querySelector('#teacher-insights');
 const statusBreakdownEl = document.querySelector('#status-breakdown');
 const yearDistributionEl = document.querySelector('#year-distribution');
 const enrolledRateEl = document.querySelector('#enrolled-rate');
+
+// KPI stats
 const stat1Label = document.querySelector('#stat-1-label');
+const stat1Value = document.querySelector('#student-count');
 const stat1Hint = document.querySelector('#stat-1-hint');
-const directoryTitle = document.querySelector('#directory-title');
-const directorySub = document.querySelector('#directory-sub');
+const stat2Label = document.querySelector('#stat-2-label');
+const stat2Value = document.querySelector('#course-count');
+const stat2Hint = document.querySelector('#stat-2-hint');
+const stat3Label = document.querySelector('#stat-3-label');
+const stat3Value = document.querySelector('#year-summary');
+const stat3Hint = document.querySelector('#year-hint');
 
 // Student CRUD, filters & modal elements
+const directoryTitle = document.querySelector('#directory-title');
+const directorySub = document.querySelector('#directory-sub');
 const form = document.querySelector('#student-form');
 const teacherFieldsGroup = document.querySelector('#teacher-fields');
 const list = document.querySelector('#student-list');
@@ -43,23 +61,39 @@ const filterYear = document.querySelector('#filter-year');
 const filterStatus = document.querySelector('#filter-status');
 const sortSelect = document.querySelector('#sort-students');
 const clearFiltersBtn = document.querySelector('#clear-filters');
-const dialog = document.querySelector('#delete-dialog');
 const studentDialog = document.querySelector('#student-dialog');
 const closeStudentButton = document.querySelector('#close-student-dialog');
 const formMessage = document.querySelector('#form-message');
 
-// Detail Quick-View Modal elements
+// Teacher CRUD, filters & modal elements
+const teacherForm = document.querySelector('#teacher-form');
+const teacherList = document.querySelector('#teacher-list');
+const teacherSearch = document.querySelector('#teacher-search');
+const filterDepartment = document.querySelector('#filter-department');
+const sortTeachers = document.querySelector('#sort-teachers');
+const clearTeacherFiltersBtn = document.querySelector('#clear-teacher-filters');
+const teacherDialog = document.querySelector('#teacher-dialog');
+const closeTeacherButton = document.querySelector('#close-teacher-dialog');
+const cancelTeacherButton = document.querySelector('#cancel-teacher-edit');
+const saveTeacherButton = document.querySelector('#save-teacher-button');
+const teacherFormMessage = document.querySelector('#teacher-form-message');
+
+// Detail & Delete modals
 const detailDialog = document.querySelector('#detail-dialog');
 const closeDetailBtn = document.querySelector('#close-detail-dialog');
 const detailCloseFooterBtn = document.querySelector('#detail-close-btn');
 const detailEditBtn = document.querySelector('#detail-edit-btn');
+const dialog = document.querySelector('#delete-dialog');
 
 const STATUS_LIST = ['Enrolled', 'Pending', 'Graduated', 'Dropped'];
 
 let currentUser = null;
+let activeView = 'students'; // 'students' | 'teachers' (teachers tab only accessible to Teacher role)
 let students = [];
+let teachers = [];
 let editingId = null;
-let deletingId = null;
+let editingTeacherId = null;
+let deletingTarget = null; // { type: 'student' | 'teacher', id: string }
 let viewingStudentId = null;
 let busy = false;
 let authBusy = false;
@@ -108,6 +142,11 @@ function notify(text, error = false) {
   if (error && studentDialog.open) {
     formMessage.textContent = text;
     formMessage.hidden = false;
+    return;
+  }
+  if (error && teacherDialog.open) {
+    teacherFormMessage.textContent = text;
+    teacherFormMessage.hidden = false;
     return;
   }
   clearTimeout(toastTimer);
@@ -181,31 +220,59 @@ function setAuthBusy(value) {
   }
 }
 
+function setActiveView(view) {
+  // Students can ONLY stay on the students view
+  activeView = isTeacher() ? view : 'students';
+  const teacher = isTeacher();
+  const onStudents = activeView === 'students';
+
+  viewTabStudents.classList.toggle('active', onStudents);
+  viewTabTeachers.classList.toggle('active', !onStudents);
+  viewTabStudents.setAttribute('aria-selected', String(onStudents));
+  viewTabTeachers.setAttribute('aria-selected', String(!onStudents));
+
+  studentsPanel.hidden = !onStudents;
+  teachersPanel.hidden = onStudents;
+  teacherInsights.hidden = !(teacher && onStudents);
+
+  if (onStudents) {
+    heroKicker.textContent = teacher ? 'TEACHER COMMAND CENTER' : 'STUDENT WORKSPACE';
+    heroTitle.innerHTML = teacher
+      ? 'Student records<span class="accent-dot">.</span>'
+      : 'My student records<span class="accent-dot">.</span>';
+    heroSubtitle.textContent = teacher
+      ? 'Track enrollment status, add teacher remarks, analyze year levels, and export class lists.'
+      : 'Create, view, update, and manage your own student records.';
+    openAddStudentBtn.hidden = false;
+    openAddTeacherBtn.hidden = true;
+  } else {
+    heroKicker.textContent = 'TEACHER MANAGEMENT';
+    heroTitle.innerHTML = 'Teacher directory<span class="accent-dot">.</span>';
+    heroSubtitle.textContent = 'Add, edit, and organize faculty records, departments, and subjects handled.';
+    openAddStudentBtn.hidden = true;
+    openAddTeacherBtn.hidden = false;
+  }
+
+  updateStats();
+}
+
 function updateRoleUI() {
   const teacher = isTeacher();
   roleBadge.className = `role-pill ${teacher ? 'teacher' : 'student'}`;
   roleBadgeText.textContent = teacher ? 'Teacher' : 'Student';
 
-  heroKicker.textContent = teacher ? 'TEACHER COMMAND CENTER' : 'STUDENT WORKSPACE';
-  heroTitle.innerHTML = teacher
-    ? 'Student records<span class="accent-dot">.</span>'
-    : 'My student records<span class="accent-dot">.</span>';
-  heroSubtitle.textContent = teacher
-    ? 'Track enrollment status, add teacher remarks, analyze year levels, and export class lists.'
-    : 'Create, view, update, and manage your own student records.';
-
-  addStudentLabel.textContent = teacher ? 'Add student' : 'Add my record';
+  teacherViewTabs.hidden = !teacher;
   exportCsvBtn.hidden = !teacher;
-  teacherInsights.hidden = !teacher;
   teacherFieldsGroup.hidden = !teacher;
   filterStatus.hidden = !teacher;
 
-  stat1Label.textContent = teacher ? 'TOTAL STUDENTS' : 'MY RECORDS';
-  stat1Hint.textContent = teacher ? 'Registered in directory' : 'Linked to your account';
+  addStudentLabel.textContent = teacher ? 'Add student' : 'Add my record';
   directoryTitle.textContent = teacher ? 'Student directory' : 'My student records';
   directorySub.textContent = teacher
     ? 'All registered student records synced with MongoDB.'
     : 'Only your personal student records are shown here.';
+
+  setActiveView('students');
 }
 
 function enterApp(user) {
@@ -224,7 +291,9 @@ function enterApp(user) {
 function handleUnauthenticated(notice = '', isSuccess = false) {
   currentUser = null;
   students = [];
+  teachers = [];
   if (studentDialog.open) studentDialog.close();
+  if (teacherDialog.open) teacherDialog.close();
   if (detailDialog.open) detailDialog.close();
   if (dialog.open) dialog.close();
   appView.hidden = true;
@@ -238,6 +307,11 @@ function saveLabel(editing = false) {
   saveButton.replaceChildren(icon(editing ? 'save' : 'add'), span);
 }
 
+function saveTeacherLabel(editing = false) {
+  const span = cell('span', editing ? 'Save changes' : 'Add teacher');
+  saveTeacherButton.replaceChildren(icon(editing ? 'save' : 'add'), span);
+}
+
 function syncCourseFilter() {
   const previous = filterCourse.value;
   const courses = [...new Set(students.map(s => s.course.trim()).filter(Boolean))].sort((a, b) =>
@@ -248,6 +322,18 @@ function syncCourseFilter() {
     filterCourse.append(new Option(course, course));
   }
   filterCourse.value = courses.includes(previous) ? previous : '';
+}
+
+function syncDepartmentFilter() {
+  const previous = filterDepartment.value;
+  const departments = [...new Set(teachers.map(t => t.department.trim()).filter(Boolean))].sort((a, b) =>
+    a.localeCompare(b)
+  );
+  filterDepartment.replaceChildren(new Option('All departments', ''));
+  for (const dept of departments) {
+    filterDepartment.append(new Option(dept, dept));
+  }
+  filterDepartment.value = departments.includes(previous) ? previous : '';
 }
 
 function getFilteredStudents() {
@@ -278,10 +364,30 @@ function getFilteredStudents() {
   return filtered;
 }
 
+function getFilteredTeachers() {
+  const term = teacherSearch.value.trim().toLowerCase();
+  const selectedDept = filterDepartment.value;
+
+  const filtered = teachers.filter(item => {
+    if (selectedDept && item.department.trim() !== selectedDept) return false;
+    if (!term) return true;
+    return [item.name, item.department, item.subject, item.email, item.contact || '']
+      .some(value => value.toLowerCase().includes(term));
+  });
+
+  const sortMode = sortTeachers.value;
+  if (sortMode === 'name-asc') {
+    filtered.sort((a, b) => a.name.localeCompare(b.name));
+  } else if (sortMode === 'dept-asc') {
+    filtered.sort((a, b) => a.department.localeCompare(b.department) || a.name.localeCompare(b.name));
+  }
+
+  return filtered;
+}
+
 function renderTeacherInsights() {
   if (!isTeacher()) return;
 
-  // Status breakdown clickable pills
   const counts = Object.fromEntries(STATUS_LIST.map(s => [s, 0]));
   for (const student of students) {
     const st = STATUS_LIST.includes(student.status) ? student.status : 'Enrolled';
@@ -311,7 +417,6 @@ function renderTeacherInsights() {
     statusBreakdownEl.append(btn);
   }
 
-  // Year level distribution clickable bars (Years 1–6)
   const yearCounts = [1, 2, 3, 4, 5, 6].map(yr => ({
     year: yr,
     count: students.filter(s => Number(s.yearLevel) === yr).length
@@ -345,26 +450,47 @@ function renderTeacherInsights() {
 }
 
 function updateStats() {
-  document.querySelector('#student-count').textContent = students.length;
-  const uniqueCourses = new Set(students.map(s => s.course.trim().toLowerCase()).filter(Boolean));
-  document.querySelector('#course-count').textContent = uniqueCourses.size;
+  tabStudentCount.textContent = students.length;
+  tabTeacherCount.textContent = teachers.length;
 
-  const yearSummary = document.querySelector('#year-summary');
-  const yearHint = document.querySelector('#year-hint');
-  if (!students.length) {
-    yearSummary.textContent = '0';
-    yearHint.textContent = 'No records registered yet';
+  if (activeView === 'students') {
+    stat1Label.textContent = isTeacher() ? 'TOTAL STUDENTS' : 'MY RECORDS';
+    stat1Value.textContent = students.length;
+    stat1Hint.textContent = isTeacher() ? 'Registered in directory' : 'Linked to your account';
+
+    const uniqueCourses = new Set(students.map(s => s.course.trim().toLowerCase()).filter(Boolean));
+    stat2Label.textContent = 'ACTIVE PROGRAMS';
+    stat2Value.textContent = uniqueCourses.size;
+    stat2Hint.textContent = 'Distinct academic courses';
+
+    stat3Label.textContent = 'YEAR COVERAGE';
+    if (!students.length) {
+      stat3Value.textContent = '0';
+      stat3Hint.textContent = 'No records registered yet';
+    } else {
+      const years = [...new Set(students.map(s => Number(s.yearLevel)).filter(Boolean))].sort((a, b) => a - b);
+      stat3Value.textContent = years.length === 1 ? `Year ${years[0]}` : `Yr ${years[0]}–${years[years.length - 1]}`;
+      stat3Hint.textContent = `${years.length} year level${years.length === 1 ? '' : 's'} represented`;
+    }
+    renderTeacherInsights();
   } else {
-    const years = [...new Set(students.map(s => Number(s.yearLevel)).filter(Boolean))].sort((a, b) => a - b);
-    yearSummary.textContent = years.length === 1 ? `Year ${years[0]}` : `Yr ${years[0]}–${years[years.length - 1]}`;
-    yearHint.textContent = `${years.length} year level${years.length === 1 ? '' : 's'} represented`;
-  }
+    stat1Label.textContent = 'TOTAL TEACHERS';
+    stat1Value.textContent = teachers.length;
+    stat1Hint.textContent = 'Registered faculty members';
 
-  renderTeacherInsights();
+    const uniqueDepts = new Set(teachers.map(t => t.department.trim().toLowerCase()).filter(Boolean));
+    stat2Label.textContent = 'DEPARTMENTS';
+    stat2Value.textContent = uniqueDepts.size;
+    stat2Hint.textContent = 'Active academic departments';
+
+    const uniqueSubjects = new Set(teachers.map(t => t.subject.trim().toLowerCase()).filter(Boolean));
+    stat3Label.textContent = 'SUBJECTS HANDLED';
+    stat3Value.textContent = uniqueSubjects.size;
+    stat3Hint.textContent = 'Distinct subjects taught';
+  }
 }
 
-function render() {
-  updateStats();
+function renderStudents() {
   const teacher = isTeacher();
   const term = search.value.trim();
   const selectedCourse = filterCourse.value;
@@ -414,7 +540,6 @@ function render() {
     const row = document.createElement('tr');
     const st = student.status || 'Enrolled';
 
-    // Column 1: Student identity (click name to quick-view details)
     const identity = document.createElement('td');
     const profile = document.createElement('div');
     profile.className = 'student-profile';
@@ -437,7 +562,6 @@ function render() {
     profile.append(avatar, details);
     identity.append(profile);
 
-    // Column 2: Program & Year
     const program = document.createElement('td');
     const courseEl = cell('span', student.course);
     courseEl.className = 'course-name';
@@ -445,7 +569,6 @@ function render() {
     yearBadge.className = `year-badge y-${student.yearLevel}`;
     program.append(courseEl, yearBadge);
 
-    // Column 3: Status & Teacher Remarks
     const statusCol = document.createElement('td');
     const statusBadge = cell('span', st);
     statusBadge.className = `status-badge st-${statusKey(st)}`;
@@ -457,7 +580,6 @@ function render() {
       statusCol.append(remarkEl);
     }
 
-    // Column 4: Contact
     const contact = document.createElement('td');
     const emailLink = cell('a', student.email);
     emailLink.href = `mailto:${student.email}`;
@@ -466,7 +588,6 @@ function render() {
     phoneEl.className = 'contact-phone';
     contact.append(emailLink, phoneEl);
 
-    // Column 5: Actions
     const actions = document.createElement('td');
     const buttons = document.createElement('div');
     buttons.className = 'row-actions';
@@ -493,12 +614,132 @@ function render() {
   }
 }
 
-async function loadStudents() {
+function renderTeachers() {
+  if (!isTeacher()) return;
+
+  const term = teacherSearch.value.trim();
+  const selectedDept = filterDepartment.value;
+  const hasFilters = Boolean(term || selectedDept);
+  clearTeacherFiltersBtn.hidden = !hasFilters;
+
+  const filtered = getFilteredTeachers();
+
+  teacherList.replaceChildren();
+  document.querySelector('#teacher-result-count').textContent = hasFilters
+    ? `Showing ${filtered.length} matching teacher${filtered.length === 1 ? '' : 's'} out of ${teachers.length} total`
+    : `Showing ${teachers.length} registered teacher${teachers.length === 1 ? '' : 's'}`;
+
+  if (!filtered.length) {
+    const row = document.createElement('tr');
+    const empty = document.createElement('td');
+    const illustration = icon(hasFilters ? 'search' : 'briefcase');
+    illustration.classList.add('empty-icon');
+    empty.append(
+      illustration,
+      cell('strong', hasFilters ? 'No matching teachers found' : 'No teachers registered yet'),
+      cell(
+        'p',
+        hasFilters
+          ? 'Try adjusting your search keywords or clearing the department filter.'
+          : 'Select Add teacher to register your first teacher record into MongoDB.'
+      )
+    );
+    if (!hasFilters) {
+      const link = cell('a', 'Add your first teacher');
+      link.href = '#teacher-form-title';
+      link.dataset.openTeacher = '';
+      link.className = 'empty-link';
+      empty.append(link);
+    }
+    empty.colSpan = 4;
+    empty.className = 'empty';
+    row.append(empty);
+    teacherList.append(row);
+    return;
+  }
+
+  for (const teacher of filtered) {
+    const row = document.createElement('tr');
+
+    const identity = document.createElement('td');
+    const profile = document.createElement('div');
+    profile.className = 'student-profile';
+    const avatar = cell('span', initials(teacher.name));
+    avatar.className = `student-avatar tone-${(teacher.name.length + 1) % 4}`;
+    avatar.setAttribute('aria-hidden', 'true');
+    const details = document.createElement('div');
+    const nameEl = cell('span', teacher.name);
+    nameEl.className = 'student-name';
+    details.append(nameEl);
+    if (teacher.createdAt) {
+      const sub = cell('span', `Added ${formatDate(teacher.createdAt)}`);
+      sub.className = 'student-meta-sub';
+      details.append(sub);
+    }
+    profile.append(avatar, details);
+    identity.append(profile);
+
+    const deptCol = document.createElement('td');
+    const deptEl = cell('span', teacher.department);
+    deptEl.className = 'course-name';
+    const subjBadge = cell('span', teacher.subject);
+    subjBadge.className = 'subject-badge';
+    deptCol.append(deptEl, subjBadge);
+
+    const contact = document.createElement('td');
+    const emailLink = cell('a', teacher.email);
+    emailLink.href = `mailto:${teacher.email}`;
+    emailLink.className = 'contact-email';
+    const phoneEl = cell('span', teacher.contact || 'No contact number');
+    phoneEl.className = 'contact-phone';
+    contact.append(emailLink, phoneEl);
+
+    const actions = document.createElement('td');
+    const buttons = document.createElement('div');
+    buttons.className = 'row-actions';
+    for (const action of ['Edit', 'Delete']) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.append(icon(action.toLowerCase()), cell('span', action));
+      button.className = action === 'Edit' ? 'action-edit' : 'delete-button';
+      button.dataset.id = teacher._id;
+      button.dataset.action = action.toLowerCase();
+      button.setAttribute('aria-label', `${action} ${teacher.name}`);
+      button.disabled = busy;
+      buttons.append(button);
+    }
+    actions.append(buttons);
+
+    row.append(identity, deptCol, contact, actions);
+    teacherList.append(row);
+  }
+}
+
+function render() {
+  updateStats();
+  renderStudents();
+  renderTeachers();
+}
+
+async function loadData() {
   const sequence = ++loadSequence;
-  const result = await request('/students');
-  if (sequence !== loadSequence) return;
-  students = result;
-  syncCourseFilter();
+  if (isTeacher()) {
+    const [studentResult, teacherResult] = await Promise.all([
+      request('/students'),
+      request('/teachers')
+    ]);
+    if (sequence !== loadSequence) return;
+    students = studentResult;
+    teachers = teacherResult;
+    syncCourseFilter();
+    syncDepartmentFilter();
+  } else {
+    const studentResult = await request('/students');
+    if (sequence !== loadSequence) return;
+    students = studentResult;
+    teachers = [];
+    syncCourseFilter();
+  }
   render();
 }
 
@@ -518,13 +759,27 @@ function resetForm() {
   saveLabel(false);
 }
 
+function resetTeacherForm() {
+  teacherFormMessage.hidden = true;
+  teacherFormMessage.textContent = '';
+  editingTeacherId = null;
+  teacherForm.reset();
+  document.querySelector('#teacher-form-title').textContent = 'Add a teacher';
+  document.querySelector('#teacher-form-description').textContent =
+    "Register a teacher's department, subject handled, and contact info.";
+  saveTeacherLabel(false);
+}
+
 function setBusy(value) {
   busy = value;
   form.querySelectorAll('input, select, button').forEach(el => { el.disabled = value; });
+  teacherForm.querySelectorAll('input, select, button').forEach(el => { el.disabled = value; });
   document.querySelector('#refresh').disabled = value;
   exportCsvBtn.disabled = value;
   closeStudentButton.disabled = value;
-  document.querySelector('#open-add-student').disabled = value;
+  closeTeacherButton.disabled = value;
+  openAddStudentBtn.disabled = value;
+  openAddTeacherBtn.disabled = value;
   render();
 }
 
@@ -575,12 +830,30 @@ async function openEditStudent(id) {
 }
 
 function exportFilteredCsv() {
+  const escapeCsv = val => `"${String(val ?? '').replace(/"/g, '""')}"`;
+  const today = new Date().toISOString().slice(0, 10);
+
+  if (activeView === 'teachers') {
+    const rows = getFilteredTeachers();
+    if (!rows.length) {
+      notify('No teacher records to export.', true);
+      return;
+    }
+    const headers = ['Name', 'Department', 'Subject', 'Email', 'Contact', 'Registered'];
+    const lines = [
+      headers.map(escapeCsv).join(','),
+      ...rows.map(t => [t.name, t.department, t.subject, t.email, t.contact || '', formatDate(t.createdAt)].map(escapeCsv).join(','))
+    ];
+    downloadCsv(lines.join('\r\n'), `jgh-teachers-${today}.csv`);
+    notify(`Exported ${rows.length} teacher record${rows.length === 1 ? '' : 's'} to CSV.`);
+    return;
+  }
+
   const rows = getFilteredStudents();
   if (!rows.length) {
     notify('No student records to export.', true);
     return;
   }
-  const escapeCsv = val => `"${String(val ?? '').replace(/"/g, '""')}"`;
   const headers = ['Name', 'Course', 'Year Level', 'Status', 'Email', 'Contact', 'Teacher Remarks', 'Registered'];
   const lines = [
     headers.map(escapeCsv).join(','),
@@ -595,17 +868,20 @@ function exportFilteredCsv() {
       formatDate(s.createdAt)
     ].map(escapeCsv).join(','))
   ];
-  const blob = new Blob([lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+  downloadCsv(lines.join('\r\n'), `jgh-students-${today}.csv`);
+  notify(`Exported ${rows.length} student record${rows.length === 1 ? '' : 's'} to CSV.`);
+}
+
+function downloadCsv(content, filename) {
+  const blob = new Blob([content], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
-  const today = new Date().toISOString().slice(0, 10);
   a.href = url;
-  a.download = `jgh-students-${today}.csv`;
+  a.download = filename;
   document.body.append(a);
   a.click();
   a.remove();
   URL.revokeObjectURL(url);
-  notify(`Exported ${rows.length} student record${rows.length === 1 ? '' : 's'} to CSV.`);
 }
 
 // ============================================================================
@@ -613,6 +889,8 @@ function exportFilteredCsv() {
 // ============================================================================
 tabLogin.addEventListener('click', () => setAuthMode('login'));
 tabRegister.addEventListener('click', () => setAuthMode('register'));
+viewTabStudents.addEventListener('click', () => setActiveView('students'));
+viewTabTeachers.addEventListener('click', () => setActiveView('teachers'));
 
 document.addEventListener('click', event => {
   const switchBtn = event.target.closest('[data-switch-auth]');
@@ -633,7 +911,6 @@ document.addEventListener('click', event => {
     return;
   }
 
-  // Clickable Teacher insights status pills
   const statusPillBtn = event.target.closest('[data-filter-status]');
   if (statusPillBtn && isTeacher()) {
     const target = statusPillBtn.dataset.filterStatus;
@@ -642,7 +919,6 @@ document.addEventListener('click', event => {
     return;
   }
 
-  // Clickable Teacher insights year level bars
   const yearBarBtn = event.target.closest('[data-filter-year]');
   if (yearBarBtn && isTeacher()) {
     const target = yearBarBtn.dataset.filterYear;
@@ -651,13 +927,24 @@ document.addEventListener('click', event => {
     return;
   }
 
-  const trigger = event.target.closest('[data-open-student], a[href="#form-title"]');
-  if (!trigger) return;
-  event.preventDefault();
-  if (busy || studentDialog.open) return;
-  resetForm();
-  studentDialog.showModal();
-  form.elements.name.focus();
+  const studentTrigger = event.target.closest('[data-open-student], a[href="#form-title"]');
+  if (studentTrigger) {
+    event.preventDefault();
+    if (busy || studentDialog.open) return;
+    resetForm();
+    studentDialog.showModal();
+    form.elements.name.focus();
+    return;
+  }
+
+  const teacherTrigger = event.target.closest('[data-open-teacher]');
+  if (teacherTrigger) {
+    event.preventDefault();
+    if (busy || !isTeacher() || teacherDialog.open) return;
+    resetTeacherForm();
+    teacherDialog.showModal();
+    teacherForm.elements.name.focus();
+  }
 });
 
 loginForm.addEventListener('submit', async event => {
@@ -678,7 +965,7 @@ loginForm.addEventListener('submit', async event => {
       body: JSON.stringify({ email, password })
     });
     enterApp(data.user);
-    await loadStudents();
+    await loadData();
     notify(`Welcome back, ${data.user.name} (${data.user.role === 'teacher' ? 'Teacher' : 'Student'}).`);
   } catch (error) {
     showAuthAlert(error.message);
@@ -718,7 +1005,7 @@ registerForm.addEventListener('submit', async event => {
       body: JSON.stringify({ name, email, password, role })
     });
     enterApp(data.user);
-    await loadStudents();
+    await loadData();
     notify(`Account created as ${data.user.role === 'teacher' ? 'Teacher' : 'Student'}. Welcome, ${data.user.name}!`);
   } catch (error) {
     showAuthAlert(error.message);
@@ -787,10 +1074,12 @@ list.addEventListener('click', async event => {
   }
 
   if (action === 'delete') {
-    deletingId = id;
+    deletingTarget = { type: 'student', id };
     const student = students.find(item => item._id === id);
+    document.querySelector('#delete-title').textContent = 'Remove student record?';
     document.querySelector('#delete-description').textContent =
-      `${student.name} (${student.course}) will be removed from your directory.`;
+      `${student.name} (${student.course}) will be removed from the student list.`;
+    document.querySelector('#confirm-delete').textContent = 'Delete student';
     dialog.returnValue = 'cancel';
     dialog.showModal();
     return;
@@ -801,6 +1090,77 @@ list.addEventListener('click', async event => {
   }
 });
 
+// ============================================================================
+// TEACHER CRUD EVENT LISTENERS (Teacher role only)
+// ============================================================================
+teacherForm.addEventListener('submit', async event => {
+  event.preventDefault();
+  if (busy || !isTeacher() || !teacherForm.reportValidity()) return;
+  const data = Object.fromEntries(new FormData(teacherForm));
+  const isEditing = Boolean(editingTeacherId);
+  teacherFormMessage.hidden = true;
+  setBusy(true);
+  try {
+    const saved = await request(editingTeacherId ? `/teachers/${editingTeacherId}` : '/teachers', {
+      method: editingTeacherId ? 'PUT' : 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data)
+    });
+    ++loadSequence;
+    teachers = isEditing
+      ? teachers.map(item => (item._id === saved._id ? saved : item))
+      : [saved, ...teachers];
+    syncDepartmentFilter();
+    resetTeacherForm();
+    teacherDialog.close();
+    notify(isEditing ? 'Teacher details updated.' : 'Teacher added to list.');
+  } catch (error) {
+    notify(error.message, true);
+  } finally {
+    setBusy(false);
+  }
+});
+
+teacherList.addEventListener('click', async event => {
+  const button = event.target.closest('button[data-action]');
+  if (!button || busy || !isTeacher()) return;
+  const id = button.dataset.id;
+
+  if (button.dataset.action === 'delete') {
+    deletingTarget = { type: 'teacher', id };
+    const teacher = teachers.find(item => item._id === id);
+    document.querySelector('#delete-title').textContent = 'Remove teacher record?';
+    document.querySelector('#delete-description').textContent =
+      `${teacher.name} (${teacher.department}) will be removed from the teacher list.`;
+    document.querySelector('#confirm-delete').textContent = 'Delete teacher';
+    dialog.returnValue = 'cancel';
+    dialog.showModal();
+    return;
+  }
+
+  setBusy(true);
+  try {
+    const teacher = await request(`/teachers/${id}`);
+    editingTeacherId = id;
+    for (const field of ['name', 'department', 'subject', 'email', 'contact']) {
+      teacherForm.elements[field].value = teacher[field] ?? '';
+    }
+    document.querySelector('#teacher-form-title').textContent = 'Edit teacher';
+    document.querySelector('#teacher-form-description').textContent =
+      'Update the teacher details below and save your changes.';
+    saveTeacherLabel(true);
+    teacherDialog.showModal();
+  } catch (error) {
+    notify(error.message, true);
+  } finally {
+    setBusy(false);
+  }
+  if (editingTeacherId) teacherForm.elements.name.focus();
+});
+
+// ============================================================================
+// DETAIL, DELETE, MODALS & FILTERS
+// ============================================================================
 detailEditBtn.addEventListener('click', async () => {
   const id = viewingStudentId;
   if (!id) return;
@@ -812,17 +1172,26 @@ closeDetailBtn.addEventListener('click', () => detailDialog.close());
 detailCloseFooterBtn.addEventListener('click', () => detailDialog.close());
 
 dialog.addEventListener('close', async () => {
-  const id = deletingId;
-  deletingId = null;
-  if (dialog.returnValue !== 'delete' || !id) return;
+  const target = deletingTarget;
+  deletingTarget = null;
+  if (dialog.returnValue !== 'delete' || !target) return;
   setBusy(true);
   try {
-    await request(`/students/${id}`, { method: 'DELETE' });
-    ++loadSequence;
-    students = students.filter(student => student._id !== id);
-    syncCourseFilter();
-    if (editingId === id) resetForm();
-    notify('Student record removed.');
+    if (target.type === 'student') {
+      await request(`/students/${target.id}`, { method: 'DELETE' });
+      ++loadSequence;
+      students = students.filter(student => student._id !== target.id);
+      syncCourseFilter();
+      if (editingId === target.id) resetForm();
+      notify('Student record removed.');
+    } else {
+      await request(`/teachers/${target.id}`, { method: 'DELETE' });
+      ++loadSequence;
+      teachers = teachers.filter(item => item._id !== target.id);
+      syncDepartmentFilter();
+      if (editingTeacherId === target.id) resetTeacherForm();
+      notify('Teacher record removed.');
+    }
   } catch (error) {
     notify(error.message, true);
   } finally {
@@ -833,11 +1202,19 @@ dialog.addEventListener('close', async () => {
 function closeStudentDialog() {
   if (!busy) studentDialog.close();
 }
+function closeTeacherDialog() {
+  if (!busy) teacherDialog.close();
+}
 
 closeStudentButton.addEventListener('click', closeStudentDialog);
 cancelButton.addEventListener('click', closeStudentDialog);
 studentDialog.addEventListener('cancel', event => { if (busy) event.preventDefault(); });
 studentDialog.addEventListener('close', () => { if (!studentDialog.open) resetForm(); });
+
+closeTeacherButton.addEventListener('click', closeTeacherDialog);
+cancelTeacherButton.addEventListener('click', closeTeacherDialog);
+teacherDialog.addEventListener('cancel', event => { if (busy) event.preventDefault(); });
+teacherDialog.addEventListener('close', () => { if (!teacherDialog.open) resetTeacherForm(); });
 
 search.addEventListener('input', render);
 filterCourse.addEventListener('change', render);
@@ -853,14 +1230,24 @@ clearFiltersBtn.addEventListener('click', () => {
   render();
 });
 
+teacherSearch.addEventListener('input', render);
+filterDepartment.addEventListener('change', render);
+sortTeachers.addEventListener('change', render);
+clearTeacherFiltersBtn.addEventListener('click', () => {
+  teacherSearch.value = '';
+  filterDepartment.value = '';
+  sortTeachers.value = 'newest';
+  render();
+});
+
 exportCsvBtn.addEventListener('click', exportFilteredCsv);
 
 document.querySelector('#refresh').addEventListener('click', async () => {
   if (busy) return;
   setBusy(true);
   try {
-    await loadStudents();
-    notify('Directory refreshed.');
+    await loadData();
+    notify('Records refreshed.');
   } catch (error) {
     notify(error.message, true);
   } finally {
@@ -875,7 +1262,7 @@ async function bootstrap() {
   try {
     const data = await request('/api/auth/me');
     enterApp(data.user);
-    await loadStudents();
+    await loadData();
   } catch {
     handleUnauthenticated();
   }

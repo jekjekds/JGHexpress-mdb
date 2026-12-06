@@ -5,6 +5,7 @@ const path = require('node:path');
 const connectDB = require('./config/database');
 const authRoutes = require('./routes/authRoutes');
 const studentRoutes = require('./routes/studentRoutes');
+const teacherRoutes = require('./routes/teacherRoutes');
 const errorHandler = require('./middleware/errorHandler');
 
 const app = express();
@@ -27,6 +28,10 @@ app.use('/auth', authRoutes);
 // STUDENT ROUTES
 app.use('/api/students', studentRoutes);
 app.use('/students', studentRoutes);
+
+// TEACHER ROUTES (Teacher role only)
+app.use('/api/teachers', teacherRoutes);
+app.use('/teachers', teacherRoutes);
 
 // FRONTEND STATIC ASSETS
 app.use(express.static(path.join(__dirname, 'public')));

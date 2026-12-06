@@ -240,7 +240,25 @@
             <svg class="icon" aria-hidden="true"><use href="/icons.svg#add"></use></svg>
             <span id="add-student-label">Add student</span>
           </button>
+          <button id="open-add-teacher" class="btn-primary" type="button" data-open-teacher aria-haspopup="dialog" aria-controls="teacher-dialog" hidden>
+            <svg class="icon" aria-hidden="true"><use href="/icons.svg#add"></use></svg>
+            <span>Add teacher</span>
+          </button>
         </div>
+      </div>
+
+      <!-- TEACHER-ONLY LIST SWITCHER (Hidden for Students) -->
+      <div id="teacher-view-tabs" class="workspace-tabs" role="tablist" aria-label="List switcher" hidden>
+        <button id="view-tab-students" class="workspace-tab active" type="button" role="tab" aria-selected="true" aria-controls="students-panel">
+          <svg class="icon" aria-hidden="true"><use href="/icons.svg#students"></use></svg>
+          <span>Student List</span>
+          <span id="tab-student-count" class="tab-count">0</span>
+        </button>
+        <button id="view-tab-teachers" class="workspace-tab" type="button" role="tab" aria-selected="false" aria-controls="teachers-panel">
+          <svg class="icon" aria-hidden="true"><use href="/icons.svg#briefcase"></use></svg>
+          <span>Teacher List</span>
+          <span id="tab-teacher-count" class="tab-count">0</span>
+        </button>
       </div>
 
       <section class="stats-grid" aria-label="Directory summary">
@@ -256,16 +274,16 @@
         <article class="stat-card">
           <div class="stat-icon emerald"><svg class="icon" aria-hidden="true"><use href="/icons.svg#course"></use></svg></div>
           <div class="stat-body">
-            <span class="stat-label">ACTIVE PROGRAMS</span>
+            <span id="stat-2-label" class="stat-label">ACTIVE PROGRAMS</span>
             <strong id="course-count">&mdash;</strong>
-            <span class="stat-hint">Distinct academic courses</span>
+            <span id="stat-2-hint" class="stat-hint">Distinct academic courses</span>
           </div>
         </article>
 
         <article class="stat-card">
           <div class="stat-icon slate"><svg class="icon" aria-hidden="true"><use href="/icons.svg#year"></use></svg></div>
           <div class="stat-body">
-            <span class="stat-label">YEAR COVERAGE</span>
+            <span id="stat-3-label" class="stat-label">YEAR COVERAGE</span>
             <strong id="year-summary">&mdash;</strong>
             <span class="stat-hint" id="year-hint">Across enrolled levels</span>
           </div>
@@ -297,7 +315,7 @@
         </article>
       </section>
 
-      <section class="panel directory" aria-labelledby="directory-title">
+      <section id="students-panel" class="panel directory" aria-labelledby="directory-title">
         <div class="directory-header">
           <div>
             <h2 id="directory-title">Student directory</h2>
@@ -356,6 +374,51 @@
 
         <div class="directory-footer">
           <p class="directory-note" id="result-count" aria-live="polite">Connecting to your directory…</p>
+        </div>
+      </section>
+
+      <!-- TEACHER-ONLY TEACHER LIST PANEL -->
+      <section id="teachers-panel" class="panel directory" aria-labelledby="teacher-directory-title" hidden>
+        <div class="directory-header">
+          <div>
+            <h2 id="teacher-directory-title">Teacher directory</h2>
+            <p class="directory-sub">Manage faculty profiles, departments, and subjects handled.</p>
+          </div>
+          <div class="filter-bar">
+            <div class="search-wrap">
+              <svg class="icon" aria-hidden="true"><use href="/icons.svg#search"></use></svg>
+              <input id="teacher-search" type="search" placeholder="Search teacher, department, subject, or email…">
+            </div>
+            <select id="filter-department" class="filter-select" aria-label="Filter by department">
+              <option value="">All departments</option>
+            </select>
+            <select id="sort-teachers" class="filter-select" aria-label="Sort teachers">
+              <option value="newest">Sort: Newest</option>
+              <option value="name-asc">Sort: Name (A–Z)</option>
+              <option value="dept-asc">Sort: Department (A–Z)</option>
+            </select>
+            <button id="clear-teacher-filters" class="btn-subtle" type="button" hidden>Clear</button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Teacher</th>
+                <th>Department &amp; Subject</th>
+                <th>Contact Details</th>
+                <th class="col-actions">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="teacher-list">
+              <tr><td colspan="4" class="empty">Loading teacher records…</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="directory-footer">
+          <p class="directory-note" id="teacher-result-count" aria-live="polite">Connecting to teacher list…</p>
         </div>
       </section>
 
@@ -456,6 +519,77 @@
           </button>
         </div>
         <p class="form-note">Fields marked with * are required and validated automatically.</p>
+      </form>
+    </section>
+  </dialog>
+
+  <!-- ADD / EDIT TEACHER MODAL (Teacher role only) -->
+  <dialog id="teacher-dialog" aria-labelledby="teacher-form-title" aria-describedby="teacher-form-description">
+    <section class="modal-panel">
+      <div class="modal-header">
+        <div class="modal-title-group">
+          <span class="modal-icon emerald-soft"><svg class="icon" aria-hidden="true"><use href="/icons.svg#briefcase"></use></svg></span>
+          <div>
+            <h2 id="teacher-form-title">Add a teacher</h2>
+            <p id="teacher-form-description">Register a teacher's department, subject handled, and contact info.</p>
+          </div>
+        </div>
+        <button id="close-teacher-dialog" class="modal-close" type="button" aria-label="Close teacher form">&times;</button>
+      </div>
+
+      <p id="teacher-form-message" class="modal-message" role="alert" hidden></p>
+
+      <form id="teacher-form" action="/teachers" method="post">
+        <div class="form-grid">
+          <div class="form-field span-2">
+            <label for="teacher-name">Full name <span>*</span></label>
+            <div class="input-wrap">
+              <svg class="icon" aria-hidden="true"><use href="/icons.svg#person"></use></svg>
+              <input id="teacher-name" name="name" placeholder="e.g. Prof. Maria Santos" maxlength="120" required>
+            </div>
+          </div>
+
+          <div class="form-field">
+            <label for="teacher-department">Department <span>*</span></label>
+            <div class="input-wrap">
+              <svg class="icon" aria-hidden="true"><use href="/icons.svg#briefcase"></use></svg>
+              <input id="teacher-department" name="department" placeholder="e.g. College of Computer Studies" maxlength="120" required>
+            </div>
+          </div>
+
+          <div class="form-field">
+            <label for="teacher-subject">Subject handled <span>*</span></label>
+            <div class="input-wrap">
+              <svg class="icon" aria-hidden="true"><use href="/icons.svg#book"></use></svg>
+              <input id="teacher-subject" name="subject" placeholder="e.g. Elective 3 · Web & Mobile" maxlength="120" required>
+            </div>
+          </div>
+
+          <div class="form-field">
+            <label for="teacher-email">Email address <span>*</span></label>
+            <div class="input-wrap">
+              <svg class="icon" aria-hidden="true"><use href="/icons.svg#email"></use></svg>
+              <input id="teacher-email" name="email" type="email" placeholder="teacher@example.com" maxlength="254" required>
+            </div>
+          </div>
+
+          <div class="form-field">
+            <label for="teacher-contact">Contact number <small>Optional</small></label>
+            <div class="input-wrap">
+              <svg class="icon" aria-hidden="true"><use href="/icons.svg#phone"></use></svg>
+              <input id="teacher-contact" name="contact" type="tel" placeholder="e.g. 0917 555 0192" maxlength="30">
+            </div>
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button id="cancel-teacher-edit" class="btn-secondary" type="button">Cancel</button>
+          <button id="save-teacher-button" class="btn-primary" type="submit">
+            <svg class="icon" aria-hidden="true"><use href="/icons.svg#add"></use></svg>
+            <span>Add teacher</span>
+          </button>
+        </div>
+        <p class="form-note">Fields marked with * are required and saved to MongoDB.</p>
       </form>
     </section>
   </dialog>
