@@ -643,6 +643,31 @@ button:focus-visible, input:focus-visible, select:focus-visible {
   white-space: nowrap;
 }
 
+.role-notice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--emerald-soft);
+  border: 1px solid #c3e6d6;
+  color: #195f47;
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+.role-notice .icon { width: 17px; height: 17px; color: var(--emerald); }
+
+.role-pill.admin {
+  background: rgba(154, 108, 224, 0.24);
+  border: 1px solid rgba(196, 165, 245, 0.42);
+  color: #e6d6ff;
+}
+
+.role-pill.admin .status-dot {
+  background: #c7a2ff;
+  box-shadow: 0 0 0 3px rgba(199, 162, 255, 0.25);
+}
+
 .role-pill.teacher {
   background: rgba(194, 89, 44, 0.24);
   border: 1px solid rgba(235, 146, 106, 0.4);

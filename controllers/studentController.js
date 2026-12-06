@@ -28,7 +28,7 @@ exports.createStudent = async (req, res, next) => {
 };
 
 // GET STUDENTS
-// Teachers see ALL students (admin view); students see only their own records.
+// Teachers see ALL students; students see only their own records.
 exports.getStudents = async (req, res, next) => {
   try {
     const conditions = [];

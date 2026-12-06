@@ -4,10 +4,10 @@ const User = require('../models/User');
 const COOKIE_NAME = 'jgh_session';
 const TOKEN_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
 
-// Treat legacy 'Administrator' accounts as 'teacher' (admin-level access).
+// Normalize role strictly into 'teacher' or 'student' (legacy admin accounts map to 'teacher').
 const normalizeRole = role => {
   const value = typeof role === 'string' ? role.trim().toLowerCase() : '';
-  if (value === 'teacher' || value === 'administrator' || value === 'admin') return 'teacher';
+  if (value === 'teacher' || value === 'admin' || value === 'administrator') return 'teacher';
   return 'student';
 };
 
@@ -123,7 +123,7 @@ const requireAuth = async (req, res, next) => {
 const requireRole = (...allowedRoles) => (req, res, next) => {
   if (!req.user || !allowedRoles.includes(req.user.role)) {
     return res.status(403).json({
-      message: 'Access denied. Teacher privileges are required for this action.'
+      message: 'Access denied. You do not have permission for this action.'
     });
   }
   next();

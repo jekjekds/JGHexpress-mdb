@@ -17,7 +17,7 @@ const formatUser = user => ({
   role: normalizeRole(user.role)
 });
 
-// REGISTER
+// REGISTER (Student or Teacher)
 exports.register = async (req, res, next) => {
   try {
     const body = req.body;
@@ -71,7 +71,7 @@ exports.register = async (req, res, next) => {
   }
 };
 
-// LOGIN
+// LOGIN (Student or Teacher)
 exports.login = async (req, res, next) => {
   try {
     const body = req.body;

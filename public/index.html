@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>JGH Academic Portal · Elective 3</title>
+  <title>JGH Student Records · Elective 3</title>
   <link rel="stylesheet" href="/styles.css">
   <script src="/app.js" defer></script>
 </head>
@@ -15,45 +15,45 @@
         <div class="brand-lockup">
           <span class="brand-wordmark">JGH</span>
           <div class="brand-meta">
-            <strong>Academic Portal</strong>
-            <span>ELECTIVE 3 · RBAC SYSTEM</span>
+            <strong>Student Records</strong>
+            <span>ELECTIVE 3 · PORTAL</span>
           </div>
         </div>
         <span class="badge-pill">Cloud Atlas Ready</span>
       </div>
 
       <div class="auth-showcase-body">
-        <p class="eyebrow-light">ROLE-BASED WORKSPACE</p>
-        <h1>One portal for <em>students</em> and <em>teachers</em>.</h1>
-        <p class="showcase-copy">Dedicated student and teacher roles with tailored CRUD permissions, live MongoDB Atlas sync, and clean academic directories.</p>
+        <p class="eyebrow-light">STUDENT &amp; TEACHER WORKSPACE</p>
+        <h1>Manage student records with <em>clarity</em> and confidence.</h1>
+        <p class="showcase-copy">Dedicated Student and Teacher accounts with role-based CRUD permissions, live MongoDB Atlas persistence, and real-time directory filtering.</p>
 
         <ul class="feature-list">
           <li>
             <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="/icons.svg#shield"></use></svg></span>
             <div>
-              <strong>Teacher Admin Access</strong>
-              <span>Teachers manage the faculty directory and have full admin CRUD over all students.</span>
+              <strong>Teacher Full CRUD</strong>
+              <span>Teachers can view, add, update, and delete all registered student records.</span>
             </div>
           </li>
           <li>
             <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="/icons.svg#students"></use></svg></span>
             <div>
-              <strong>Student Self-Service CRUD</strong>
-              <span>Students can create, view, update, and delete their own records securely.</span>
+              <strong>Student Own CRUD</strong>
+              <span>Students can register, view, update, and delete their own records securely.</span>
             </div>
           </li>
           <li>
             <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="/icons.svg#layers"></use></svg></span>
             <div>
               <strong>Live MongoDB Persistence</strong>
-              <span>Encrypted credentials, protected routes, and real-time filtering across collections.</span>
+              <span>Encrypted credentials, secure sessions, and instant search &amp; filtering.</span>
             </div>
           </li>
         </ul>
       </div>
 
       <div class="auth-showcase-footer">
-        <span>JGH Student &amp; Faculty Management</span>
+        <span>JGH Student Management System</span>
         <span>Node.js · Express · MongoDB</span>
       </div>
     </div>
@@ -72,7 +72,7 @@
 
         <div class="auth-heading">
           <h2 id="auth-title">Welcome back</h2>
-          <p id="auth-subtitle">Sign in as a student or teacher to open your workspace.</p>
+          <p id="auth-subtitle">Sign in as a Student or Teacher to open your workspace.</p>
         </div>
 
         <p id="auth-message" class="auth-alert" role="alert" hidden></p>
@@ -109,7 +109,7 @@
           </p>
         </form>
 
-        <!-- REGISTER FORM -->
+        <!-- REGISTER FORM (Student & Teacher) -->
         <form id="register-form" class="auth-form" hidden novalidate>
           <div class="form-field">
             <label>Select your role <span>*</span></label>
@@ -127,7 +127,7 @@
                 <span class="role-card">
                   <span class="role-card-icon copper"><svg class="icon" aria-hidden="true"><use href="/icons.svg#shield"></use></svg></span>
                   <strong>Teacher</strong>
-                  <small>Admin · All students &amp; faculty</small>
+                  <small>Manage all student records</small>
                 </span>
               </label>
             </div>
@@ -189,26 +189,26 @@
   <div id="app-view" class="app-shell" hidden>
     <header class="topbar">
       <div class="topbar-inner">
-        <a class="brand" href="#directory-section" aria-label="JGH Academic Portal home">
+        <a class="brand" href="#directory-title" aria-label="JGH Student Records home">
           <span class="brand-wordmark">JGH</span>
           <span class="brand-divider" aria-hidden="true"></span>
           <span class="brand-title">
-            <strong>Academic Portal</strong>
-            <small>STUDENT &amp; FACULTY SYSTEM</small>
+            <strong>Student Records</strong>
+            <small>STUDENT MANAGEMENT SYSTEM</small>
           </span>
         </a>
 
         <div class="topbar-right">
           <span id="role-badge" class="role-pill teacher">
             <span class="status-dot" aria-hidden="true"></span>
-            <span id="role-badge-text">Teacher · Admin</span>
+            <span id="role-badge-text">Teacher</span>
           </span>
 
           <div class="user-chip" aria-label="Signed in user">
-            <span id="user-avatar" class="user-avatar" aria-hidden="true">AD</span>
+            <span id="user-avatar" class="user-avatar" aria-hidden="true">US</span>
             <div class="user-info">
               <strong id="user-name">User</strong>
-              <span id="user-email">user@jgh.edu</span>
+              <span id="user-email">user@example.com</span>
             </div>
           </div>
 
@@ -220,12 +220,12 @@
       </div>
     </header>
 
-    <main class="container" id="directory-section">
+    <main class="container">
       <div class="hero-bar">
         <div class="hero-copy">
-          <p id="hero-kicker" class="page-kicker">TEACHER ADMIN WORKSPACE</p>
+          <p id="hero-kicker" class="page-kicker">TEACHER WORKSPACE</p>
           <h1 id="hero-title">Student records<span class="accent-dot">.</span></h1>
-          <p id="hero-subtitle" class="subtitle">Manage all registered students, update academic details, and oversee your directory.</p>
+          <p id="hero-subtitle" class="subtitle">Manage all registered students, update academic details, and keep your directory organized.</p>
         </div>
         <div class="hero-actions">
           <button id="refresh" class="btn-secondary" type="button">
@@ -236,29 +236,9 @@
             <svg class="icon" aria-hidden="true"><use href="/icons.svg#add"></use></svg>
             <span id="add-student-label">Add student</span>
           </button>
-          <button id="open-add-teacher" class="btn-primary" type="button" data-open-teacher aria-haspopup="dialog" aria-controls="teacher-dialog" hidden>
-            <svg class="icon" aria-hidden="true"><use href="/icons.svg#add"></use></svg>
-            <span>Add teacher</span>
-          </button>
-          <span id="readonly-pill" class="readonly-pill" hidden>View only</span>
         </div>
       </div>
 
-      <!-- WORKSPACE DIRECTORY TABS -->
-      <div class="workspace-tabs" role="tablist" aria-label="Directory switcher">
-        <button id="view-tab-students" class="workspace-tab active" type="button" role="tab" aria-selected="true" aria-controls="students-panel">
-          <svg class="icon" aria-hidden="true"><use href="/icons.svg#students"></use></svg>
-          <span id="tab-students-label">Students Directory</span>
-          <span id="tab-student-count" class="tab-count">0</span>
-        </button>
-        <button id="view-tab-teachers" class="workspace-tab" type="button" role="tab" aria-selected="false" aria-controls="teachers-panel">
-          <svg class="icon" aria-hidden="true"><use href="/icons.svg#briefcase"></use></svg>
-          <span id="tab-teachers-label">Teachers Directory</span>
-          <span id="tab-teacher-count" class="tab-count">0</span>
-        </button>
-      </div>
-
-      <!-- DYNAMIC KPI STATS -->
       <section class="stats-grid" aria-label="Directory summary">
         <article class="stat-card">
           <div class="stat-icon copper"><svg class="icon" aria-hidden="true"><use href="/icons.svg#students"></use></svg></div>
@@ -272,24 +252,23 @@
         <article class="stat-card">
           <div class="stat-icon emerald"><svg class="icon" aria-hidden="true"><use href="/icons.svg#course"></use></svg></div>
           <div class="stat-body">
-            <span id="stat-2-label" class="stat-label">ACTIVE PROGRAMS</span>
+            <span class="stat-label">ACTIVE PROGRAMS</span>
             <strong id="course-count">&mdash;</strong>
-            <span id="stat-2-hint" class="stat-hint">Distinct academic courses</span>
+            <span class="stat-hint">Distinct academic courses</span>
           </div>
         </article>
 
         <article class="stat-card">
           <div class="stat-icon slate"><svg class="icon" aria-hidden="true"><use href="/icons.svg#year"></use></svg></div>
           <div class="stat-body">
-            <span id="stat-3-label" class="stat-label">YEAR COVERAGE</span>
+            <span class="stat-label">YEAR COVERAGE</span>
             <strong id="year-summary">&mdash;</strong>
-            <span id="year-hint" class="stat-hint">Across enrolled levels</span>
+            <span class="stat-hint" id="year-hint">Across enrolled levels</span>
           </div>
         </article>
       </section>
 
-      <!-- STUDENTS PANEL -->
-      <section id="students-panel" class="panel directory" aria-labelledby="directory-title">
+      <section class="panel directory" aria-labelledby="directory-title">
         <div class="directory-header">
           <div>
             <h2 id="directory-title">Student directory</h2>
@@ -337,49 +316,9 @@
         </div>
       </section>
 
-      <!-- TEACHERS PANEL -->
-      <section id="teachers-panel" class="panel directory" aria-labelledby="teacher-directory-title" hidden>
-        <div class="directory-header">
-          <div>
-            <h2 id="teacher-directory-title">Teacher directory</h2>
-            <p id="teacher-directory-sub" class="directory-sub">Manage faculty profiles, departments, and handled subjects.</p>
-          </div>
-          <div class="filter-bar">
-            <div class="search-wrap">
-              <svg class="icon" aria-hidden="true"><use href="/icons.svg#search"></use></svg>
-              <input id="teacher-search" type="search" placeholder="Search teacher, department, subject, or email…">
-            </div>
-            <select id="filter-department" class="filter-select" aria-label="Filter by department">
-              <option value="">All departments</option>
-            </select>
-            <button id="clear-teacher-filters" class="btn-subtle" type="button" hidden>Clear</button>
-          </div>
-        </div>
-
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Teacher</th>
-                <th>Department &amp; Subject</th>
-                <th>Contact Details</th>
-                <th id="teacher-actions-head" class="col-actions">Actions</th>
-              </tr>
-            </thead>
-            <tbody id="teacher-list">
-              <tr><td colspan="4" class="empty">Loading teacher records…</td></tr>
-            </tbody>
-          </table>
-        </div>
-
-        <div class="directory-footer">
-          <p class="directory-note" id="teacher-result-count" aria-live="polite">Connecting to faculty directory…</p>
-        </div>
-      </section>
-
       <footer class="app-footer">
-        <span class="footer-brand">JGH<span>.</span> <small>Academic Portal</small></span>
-        <span>Elective 3 · Role-Based Express + MongoDB Atlas</span>
+        <span class="footer-brand">JGH<span>.</span> <small>Student Records</small></span>
+        <span>Elective 3 · Express + MongoDB Atlas</span>
       </footer>
     </main>
   </div>
@@ -458,89 +397,18 @@
     </section>
   </dialog>
 
-  <!-- ADD / EDIT TEACHER MODAL -->
-  <dialog id="teacher-dialog" aria-labelledby="teacher-form-title" aria-describedby="teacher-form-description">
-    <section class="modal-panel">
-      <div class="modal-header">
-        <div class="modal-title-group">
-          <span class="modal-icon emerald-soft"><svg class="icon" aria-hidden="true"><use href="/icons.svg#briefcase"></use></svg></span>
-          <div>
-            <h2 id="teacher-form-title">Add a teacher</h2>
-            <p id="teacher-form-description">Register a faculty member's department, subject, and contact info.</p>
-          </div>
-        </div>
-        <button id="close-teacher-dialog" class="modal-close" type="button" aria-label="Close teacher form">&times;</button>
-      </div>
-
-      <p id="teacher-form-message" class="modal-message" role="alert" hidden></p>
-
-      <form id="teacher-form" action="/teachers" method="post">
-        <div class="form-grid">
-          <div class="form-field span-2">
-            <label for="teacher-name">Full name <span>*</span></label>
-            <div class="input-wrap">
-              <svg class="icon" aria-hidden="true"><use href="/icons.svg#person"></use></svg>
-              <input id="teacher-name" name="name" placeholder="e.g. Prof. Maria Santos" maxlength="120" required>
-            </div>
-          </div>
-
-          <div class="form-field">
-            <label for="teacher-department">Department <span>*</span></label>
-            <div class="input-wrap">
-              <svg class="icon" aria-hidden="true"><use href="/icons.svg#briefcase"></use></svg>
-              <input id="teacher-department" name="department" placeholder="e.g. College of Computer Studies" maxlength="120" required>
-            </div>
-          </div>
-
-          <div class="form-field">
-            <label for="teacher-subject">Subject handled <span>*</span></label>
-            <div class="input-wrap">
-              <svg class="icon" aria-hidden="true"><use href="/icons.svg#book"></use></svg>
-              <input id="teacher-subject" name="subject" placeholder="e.g. Elective 3 · Web & Mobile" maxlength="120" required>
-            </div>
-          </div>
-
-          <div class="form-field">
-            <label for="teacher-email">Email address <span>*</span></label>
-            <div class="input-wrap">
-              <svg class="icon" aria-hidden="true"><use href="/icons.svg#email"></use></svg>
-              <input id="teacher-email" name="email" type="email" placeholder="teacher@example.com" maxlength="254" required>
-            </div>
-          </div>
-
-          <div class="form-field">
-            <label for="teacher-contact">Contact number <small>Optional</small></label>
-            <div class="input-wrap">
-              <svg class="icon" aria-hidden="true"><use href="/icons.svg#phone"></use></svg>
-              <input id="teacher-contact" name="contact" type="tel" placeholder="e.g. 0917 555 0192" maxlength="30">
-            </div>
-          </div>
-        </div>
-
-        <div class="form-actions">
-          <button id="cancel-teacher-edit" class="btn-secondary" type="button">Cancel</button>
-          <button id="save-teacher-button" class="btn-primary" type="submit">
-            <svg class="icon" aria-hidden="true"><use href="/icons.svg#add"></use></svg>
-            <span>Add teacher</span>
-          </button>
-        </div>
-        <p class="form-note">Only Teacher accounts can add, edit, or delete faculty records.</p>
-      </form>
-    </section>
-  </dialog>
-
   <!-- DELETE CONFIRMATION MODAL -->
   <dialog id="delete-dialog" class="delete-modal" aria-labelledby="delete-title">
     <div class="delete-body">
       <div class="delete-icon-badge">
         <svg class="icon" aria-hidden="true"><use href="/icons.svg#alert"></use></svg>
       </div>
-      <h2 id="delete-title">Remove record?</h2>
+      <h2 id="delete-title">Remove student record?</h2>
       <p id="delete-description"></p>
       <p class="delete-warning">This action permanently deletes the record from MongoDB and cannot be undone.</p>
       <form method="dialog" class="dialog-actions">
-        <button value="cancel" class="btn-secondary">Cancel</button>
-        <button id="confirm-delete" value="delete" class="btn-danger">Delete record</button>
+        <button value="cancel" class="btn-secondary">Keep student</button>
+        <button id="confirm-delete" value="delete" class="btn-danger">Delete student</button>
       </form>
     </div>
   </dialog>

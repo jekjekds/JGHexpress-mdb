@@ -4,11 +4,11 @@ A structured backend and web application developed using **Node.js**, **Express.
 
 ## Features
 
-- Role-Based Authentication (`student` and `teacher` roles, `HttpOnly` session cookies, Bearer token support)
-- **Teacher (Admin) Role:** Full CRUD over all Students (`/api/students`) and Teachers (`/api/teachers`)
-- **Student Role:** Full CRUD over their own student records + read-only access to the Faculty/Teachers directory
-- Live search, course/year/department filters, and optional pagination (`page`, `limit`)
-- Request validation, role authorization middleware, and centralized error handling
+- **Student & Teacher Authentication** (Sign in & Create account with `student` / `teacher` role selection, `HttpOnly` session cookies, and Bearer token support)
+- **Teacher Role:** Full CRUD over **all** student records (`/api/students` & `/students`)
+- **Student Role:** Full CRUD over **their own** student record(s) only
+- Live search, course & year level filters, and optional pagination (`page`, `limit`)
+- Request validation, authentication middleware, and centralized error handling
 - Modern responsive web interface in `public/`
 
 ## Technologies Used
@@ -98,7 +98,7 @@ Server running on port 3000. Open http://localhost:3000
 | `GET` | `/api/auth/me` | Get the currently signed-in user |
 
 ### Student Endpoints (`/api/students` & `/students`)
-*Teachers have full admin CRUD over all students; Students can CRUD only their own records.*
+*Teachers have full CRUD over all students; Students can CRUD only their own records.*
 
 | Method | Endpoint | Description | Success Status |
 | --- | --- | --- | --- |
@@ -107,17 +107,6 @@ Server running on port 3000. Open http://localhost:3000
 | `POST` | `/api/students` | Create a new student record | `201 Created` |
 | `PUT` | `/api/students/:id` | Update a student record by `_id` | `200 OK` |
 | `DELETE` | `/api/students/:id` | Delete a student record by `_id` | `204 No Content` |
-
-### Teacher Endpoints (`/api/teachers` & `/teachers`)
-*Teachers have full CRUD; Students have read-only (`GET`) access.*
-
-| Method | Endpoint | Description | Success Status |
-| --- | --- | --- | --- |
-| `GET` | `/api/teachers` | Retrieve all teachers (supports `?search=`, `?department=`) | `200 OK` |
-| `GET` | `/api/teachers/:id` | Retrieve one teacher by MongoDB `_id` | `200 OK` |
-| `POST` | `/api/teachers` | Create a new teacher *(Teacher role only)* | `201 Created` |
-| `PUT` | `/api/teachers/:id` | Update a teacher *(Teacher role only)* | `200 OK` |
-| `DELETE` | `/api/teachers/:id` | Delete a teacher *(Teacher role only)* | `204 No Content` |
 
 ### Error Status Codes
 
