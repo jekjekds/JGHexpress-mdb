@@ -4,13 +4,12 @@ A structured backend and web application developed using **Node.js**, **Express.
 
 ## Features
 
-- Add Student (`POST`)
-- View All Students (`GET`) with optional filtering (`search`, `name`, `course`, `email`, `yearLevel`) and pagination (`page`, `limit`)
-- View Student by ID (`GET /:id`)
-- Update Student (`PUT /:id`)
-- Delete Student (`DELETE /:id`)
-- Request validation and centralized error-handling middleware
-- Responsive web interface in `public/`
+- Role-Based Authentication (`student` and `teacher` roles, `HttpOnly` session cookies, Bearer token support)
+- **Teacher (Admin) Role:** Full CRUD over all Students (`/api/students`) and Teachers (`/api/teachers`)
+- **Student Role:** Full CRUD over their own student records + read-only access to the Faculty/Teachers directory
+- Live search, course/year/department filters, and optional pagination (`page`, `limit`)
+- Request validation, role authorization middleware, and centralized error handling
+- Modern responsive web interface in `public/`
 
 ## Technologies Used
 
@@ -89,15 +88,36 @@ Server running on port 3000. Open http://localhost:3000
 
 ## API Documentation
 
-Base URL: `/api/students` (also mounted at `/students` for frontend compatibility)
+### Authentication Endpoints (`/api/auth`)
+
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| `POST` | `/api/auth/register` | Register a new `student` or `teacher` account |
+| `POST` | `/api/auth/login` | Sign in and receive a session cookie + Bearer token |
+| `POST` | `/api/auth/logout` | Clear session cookie |
+| `GET` | `/api/auth/me` | Get the currently signed-in user |
+
+### Student Endpoints (`/api/students` & `/students`)
+*Teachers have full admin CRUD over all students; Students can CRUD only their own records.*
 
 | Method | Endpoint | Description | Success Status |
 | --- | --- | --- | --- |
-| `GET` | `/api/students` | Retrieve all students (supports `?search=`, `?course=`, `?yearLevel=`, `?page=1&limit=10`) | `200 OK` |
+| `GET` | `/api/students` | Retrieve students (all for Teacher; own records for Student) | `200 OK` |
 | `GET` | `/api/students/:id` | Retrieve one student by MongoDB `_id` | `200 OK` |
-| `POST` | `/api/students` | Create a new student | `201 Created` |
-| `PUT` | `/api/students/:id` | Update an existing student by `_id` | `200 OK` |
-| `DELETE` | `/api/students/:id` | Delete a student by `_id` | `204 No Content` |
+| `POST` | `/api/students` | Create a new student record | `201 Created` |
+| `PUT` | `/api/students/:id` | Update a student record by `_id` | `200 OK` |
+| `DELETE` | `/api/students/:id` | Delete a student record by `_id` | `204 No Content` |
+
+### Teacher Endpoints (`/api/teachers` & `/teachers`)
+*Teachers have full CRUD; Students have read-only (`GET`) access.*
+
+| Method | Endpoint | Description | Success Status |
+| --- | --- | --- | --- |
+| `GET` | `/api/teachers` | Retrieve all teachers (supports `?search=`, `?department=`) | `200 OK` |
+| `GET` | `/api/teachers/:id` | Retrieve one teacher by MongoDB `_id` | `200 OK` |
+| `POST` | `/api/teachers` | Create a new teacher *(Teacher role only)* | `201 Created` |
+| `PUT` | `/api/teachers/:id` | Update a teacher *(Teacher role only)* | `200 OK` |
+| `DELETE` | `/api/teachers/:id` | Delete a teacher *(Teacher role only)* | `204 No Content` |
 
 ### Error Status Codes
 

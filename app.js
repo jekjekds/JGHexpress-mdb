@@ -3,11 +3,14 @@ const express = require('express');
 const mongoose = require('mongoose');
 const path = require('node:path');
 const connectDB = require('./config/database');
+const authRoutes = require('./routes/authRoutes');
 const studentRoutes = require('./routes/studentRoutes');
+const teacherRoutes = require('./routes/teacherRoutes');
 const errorHandler = require('./middleware/errorHandler');
 
 const app = express();
 app.disable('x-powered-by');
+app.set('trust proxy', 1);
 
 // BODY PARSER MIDDLEWARE
 app.use(express.json({ limit: '16kb' }));
@@ -18,9 +21,17 @@ app.get('/api', (req, res) => {
   res.json({ message: 'Student Management API is running' });
 });
 
+// AUTH ROUTES
+app.use('/api/auth', authRoutes);
+app.use('/auth', authRoutes);
+
 // STUDENT ROUTES
 app.use('/api/students', studentRoutes);
 app.use('/students', studentRoutes);
+
+// TEACHER ROUTES
+app.use('/api/teachers', teacherRoutes);
+app.use('/teachers', teacherRoutes);
 
 // FRONTEND STATIC ASSETS
 app.use(express.static(path.join(__dirname, 'public')));

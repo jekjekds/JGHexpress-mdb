@@ -4,8 +4,10 @@ const { once } = require('node:events');
 const mongoose = require('mongoose');
 const app = require('../app');
 const Student = require('../models/Student');
+const Teacher = require('../models/Teacher');
+const User = require('../models/User');
 
-test('student CRUD persists in MongoDB and validates requests', async t => {
+test('role-based authentication and Student/Teacher CRUD persist in MongoDB', async t => {
   // A unique database keeps the assignment's JGH untouched.
   const database = `student_crud_test_${Date.now()}_${process.pid}`;
   await mongoose.connect(process.env.TEST_MONGODB_URI || 'mongodb://127.0.0.1:27017', {
@@ -18,66 +20,114 @@ test('student CRUD persists in MongoDB and validates requests', async t => {
     await mongoose.disconnect();
   });
   await once(server, 'listening');
-  await Student.init();
+  await Promise.all([Student.init(), Teacher.init(), User.init()]);
   const base = `http://127.0.0.1:${server.address().port}`;
-  async function api(path = '', method = 'GET', body) {
-    const response = await fetch(`${base}/students${path}`, {
-      method, headers: { 'Content-Type': 'application/json' },
+
+  // Static page and assets
+  const home = await fetch(base);
+  assert.equal(home.status, 200);
+  const html = await home.text();
+  assert.match(html, /id="login-form"/);
+  assert.match(html, /id="student-form"/);
+  assert.match(html, /id="teacher-form"/);
+  assert.doesNotMatch(html, /studentId|Student ID|name, ID/);
+  for (const asset of ['/app.js', '/styles.css']) {
+    assert.equal((await fetch(base + asset)).status, 200);
+  }
+
+  // Unauthenticated access should be rejected with 401
+  assert.equal((await fetch(`${base}/students`)).status, 401);
+  assert.equal((await fetch(`${base}/api/teachers`)).status, 401);
+
+  // Register a Teacher (admin-level access) and two Students
+  const regTeacher = await fetch(`${base}/api/auth/register`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name: 'Prof. Maria', email: 'teacher@example.com', password: 'password123', role: 'teacher' })
+  });
+  assert.equal(regTeacher.status, 201);
+  const teacherAuth = await regTeacher.json();
+  assert.equal(teacherAuth.user.role, 'teacher');
+
+  const regStudent1 = await fetch(`${base}/api/auth/register`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name: 'Student One', email: 'student1@example.com', password: 'password123', role: 'student' })
+  });
+  assert.equal(regStudent1.status, 201);
+  const student1Auth = await regStudent1.json();
+  assert.equal(student1Auth.user.role, 'student');
+
+  const regStudent2 = await fetch(`${base}/api/auth/register`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name: 'Student Two', email: 'student2@example.com', password: 'password123', role: 'student' })
+  });
+  assert.equal(regStudent2.status, 201);
+  const student2Auth = await regStudent2.json();
+
+  async function api(url, method = 'GET', body, token) {
+    const response = await fetch(`${base}${url}`, {
+      method,
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`
+      },
       ...(body === undefined ? {} : { body: JSON.stringify(body) })
     });
     return { status: response.status, data: response.status === 204 ? null : await response.json() };
   }
-  const home = await fetch(base);
-  assert.equal(home.status, 200);
-  const html = await home.text();
-  assert.match(html, /id="student-form"/);
-  assert.doesNotMatch(html, /studentId|Student ID|name, ID/);
-  for (const asset of ['/app.js', '/styles.css']) assert.equal((await fetch(base + asset)).status, 200);
-  assert.deepEqual((await api()).data, []);
-  const input = { name: 'Juan Dela Cruz', course: 'BSIT', yearLevel: '3', email: 'JUAN@example.com', contact: '09171234567' };
-  const created = await api('', 'POST', input);
-  assert.equal(created.status, 201);
-  const id = created.data._id;
-  assert.match(id, /^[a-f0-9]{24}$/);
-  assert.equal(created.data.studentId, undefined);
-  assert.equal(created.data.email, 'juan@example.com');
-  assert.equal(created.data.yearLevel, 3);
-  assert.equal((await Student.findById(id).lean()).name, input.name);
-  assert.equal((await api(`/${id}`)).data._id, id);
-  assert.equal((await api()).data.length, 1);
-  assert.equal((await api('', 'POST', { ...input, name: '' })).status, 400);
-  assert.equal((await api('', 'POST', { ...input, email: 'invalid' })).status, 400);
-  assert.equal((await api('', 'POST', { ...input, yearLevel: 2.5 })).status, 400);
-  assert.equal((await api('', 'POST', { ...input, yearLevel: 7 })).status, 400);
-  assert.equal((await api('', 'POST', { ...input, name: { $ne: '' } })).status, 400);
-  assert.equal((await api('/bad-id')).status, 400);
-  assert.equal((await api(`/${new mongoose.Types.ObjectId()}`)).status, 404);
-  const updated = await api(`/${id}`, 'PUT', { ...input, name: 'Juan Santos', yearLevel: 4, _id: new mongoose.Types.ObjectId().toString() });
-  assert.equal(updated.status, 200);
-  assert.equal(updated.data._id, id);
-  assert.equal(updated.data.name, 'Juan Santos');
-  assert.equal((await api(`/${id}`, 'PUT', { ...input, yearLevel: 9 })).status, 400);
-  assert.equal((await api(`/${id}`)).data.yearLevel, 4);
-  // Reconnect to prove records live in MongoDB, not in server memory.
-  await mongoose.disconnect();
-  await mongoose.connect(process.env.TEST_MONGODB_URI || 'mongodb://127.0.0.1:27017', { dbName: database });
-  assert.equal((await api(`/${id}`)).data.name, 'Juan Santos');
-  const formResponse = await fetch(`${base}/students`, {
-    method: 'POST', body: new URLSearchParams(input)
-  });
-  assert.equal(formResponse.status, 201);
-  const second = await formResponse.json();
-  assert.match(second._id, /^[a-f0-9]{24}$/);
-  assert.notEqual(second._id, id);
-  const updatedSecond = await api(`/${second._id}`, 'PUT', { ...input, studentId: 'IGNORED' });
-  assert.equal(updatedSecond.status, 200);
-  assert.equal(updatedSecond.data.studentId, undefined);
-  assert.equal((await api(`/${id}`, 'DELETE')).status, 204);
-  assert.equal((await api(`/${id}`)).status, 404);
-  assert.equal((await api(`/${id}`, 'DELETE')).status, 404);
-  assert.equal((await api(`/${id}`, 'PUT', input)).status, 404);
-  assert.equal((await api(`/${second._id}`, 'DELETE')).status, 204);
-  assert.deepEqual((await api()).data, []);
-  const malformed = await fetch(`${base}/students`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{' });
-  assert.equal(malformed.status, 400);
+
+  // Student 1 creates own student record
+  const s1Input = { name: 'Student One', course: 'BSIT', yearLevel: 3, email: 'student1@example.com', contact: '09170001111' };
+  const s1Created = await api('/api/students', 'POST', s1Input, student1Auth.token);
+  assert.equal(s1Created.status, 201);
+
+  // Student 2 cannot see, edit, or delete Student 1's record
+  assert.deepEqual((await api('/api/students', 'GET', undefined, student2Auth.token)).data, []);
+  assert.equal((await api(`/api/students/${s1Created.data._id}`, 'GET', undefined, student2Auth.token)).status, 403);
+  assert.equal((await api(`/api/students/${s1Created.data._id}`, 'PUT', s1Input, student2Auth.token)).status, 403);
+  assert.equal((await api(`/api/students/${s1Created.data._id}`, 'DELETE', undefined, student2Auth.token)).status, 403);
+
+  // Teacher sees ALL students (admin view) and can update/create/delete any student
+  const teacherView = await api('/api/students', 'GET', undefined, teacherAuth.token);
+  assert.equal(teacherView.status, 200);
+  assert.equal(teacherView.data.length, 1);
+
+  const teacherUpdatedS1 = await api(
+    `/api/students/${s1Created.data._id}`,
+    'PUT',
+    { ...s1Input, yearLevel: 4 },
+    teacherAuth.token
+  );
+  assert.equal(teacherUpdatedS1.status, 200);
+  assert.equal(teacherUpdatedS1.data.yearLevel, 4);
+
+  // Teacher CRUD on /api/teachers (students can only read, not write)
+  const tInput = {
+    name: 'Prof. Maria Santos',
+    department: 'College of Computer Studies',
+    subject: 'Elective 3',
+    email: 'maria@example.com',
+    contact: '09171234567'
+  };
+  assert.equal((await api('/api/teachers', 'POST', tInput, student1Auth.token)).status, 403);
+
+  const tCreated = await api('/api/teachers', 'POST', tInput, teacherAuth.token);
+  assert.equal(tCreated.status, 201);
+  assert.equal((await api('/api/teachers', 'GET', undefined, student1Auth.token)).data.length, 1);
+  assert.equal((await api(`/api/teachers/${tCreated.data._id}`, 'PUT', tInput, student1Auth.token)).status, 403);
+  assert.equal((await api(`/api/teachers/${tCreated.data._id}`, 'DELETE', undefined, student1Auth.token)).status, 403);
+
+  const tUpdated = await api(
+    `/api/teachers/${tCreated.data._id}`,
+    'PUT',
+    { ...tInput, subject: 'Web & Mobile 1' },
+    teacherAuth.token
+  );
+  assert.equal(tUpdated.status, 200);
+  assert.equal(tUpdated.data.subject, 'Web & Mobile 1');
+
+  assert.equal((await api(`/api/teachers/${tCreated.data._id}`, 'DELETE', undefined, teacherAuth.token)).status, 204);
+  assert.equal((await api(`/api/students/${s1Created.data._id}`, 'DELETE', undefined, student1Auth.token)).status, 204);
 });

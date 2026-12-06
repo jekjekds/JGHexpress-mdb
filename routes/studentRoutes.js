@@ -1,5 +1,6 @@
 const express = require('express');
 const router = express.Router();
+const { requireAuth } = require('../middleware/authMiddleware');
 const validateStudent = require('../middleware/validateStudent');
 const {
   createStudent,
@@ -8,6 +9,9 @@ const {
   updateStudent,
   deleteStudent
 } = require('../controllers/studentController');
+
+// Require authenticated session for all student CRUD operations
+router.use(requireAuth);
 
 // CREATE
 router.post('/', validateStudent, createStudent);
