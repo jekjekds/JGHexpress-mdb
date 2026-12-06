@@ -75,10 +75,12 @@ test('Student and Teacher role registration, login, and CRUD persist in MongoDB'
     return { status: response.status, data: response.status === 204 ? null : await response.json() };
   }
 
-  // Student 1 creates, reads, and updates own record
+  // Student 1 creates own record (teacher-only fields status/remarks are ignored for students)
   const s1Input = { name: 'Juan Dela Cruz', course: 'BSIT', yearLevel: 3, email: 'juan@jgh.edu', contact: '09171234567' };
-  const s1Created = await api('/api/students', 'POST', s1Input, student1Auth.token);
+  const s1Created = await api('/api/students', 'POST', { ...s1Input, status: 'Graduated', remarks: 'Self note' }, student1Auth.token);
   assert.equal(s1Created.status, 201);
+  assert.equal(s1Created.data.status, 'Enrolled');
+  assert.equal(s1Created.data.remarks, '');
   assert.equal((await api('/api/students', 'GET', undefined, student1Auth.token)).data.length, 1);
 
   // Student 2 cannot view, edit, or delete Student 1's record
@@ -87,18 +89,20 @@ test('Student and Teacher role registration, login, and CRUD persist in MongoDB'
   assert.equal((await api(`/api/students/${s1Created.data._id}`, 'PUT', s1Input, student2Auth.token)).status, 403);
   assert.equal((await api(`/api/students/${s1Created.data._id}`, 'DELETE', undefined, student2Auth.token)).status, 403);
 
-  // Teacher sees ALL students and has full CRUD (create, read, update, delete)
+  // Teacher sees ALL students and can set Academic Status & Teacher Remarks
   const teacherList = await api('/api/students', 'GET', undefined, teacherAuth.token);
   assert.equal(teacherList.data.length, 1);
 
   const teacherUpdated = await api(
     `/api/students/${s1Created.data._id}`,
     'PUT',
-    { ...s1Input, yearLevel: 4 },
+    { ...s1Input, yearLevel: 4, status: 'Graduated', remarks: 'Dean Lister' },
     teacherAuth.token
   );
   assert.equal(teacherUpdated.status, 200);
   assert.equal(teacherUpdated.data.yearLevel, 4);
+  assert.equal(teacherUpdated.data.status, 'Graduated');
+  assert.equal(teacherUpdated.data.remarks, 'Dean Lister');
 
   const teacherAdded = await api(
     '/api/students',

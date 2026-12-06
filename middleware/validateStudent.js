@@ -1,3 +1,5 @@
+const Student = require('../models/Student');
+
 // Validate and allow only student fields from req.body.
 const validateStudent = (req, res, next) => {
   const body = req.body;
@@ -23,12 +25,35 @@ const validateStudent = (req, res, next) => {
     return res.status(400).json({ message: 'Contact must be text.' });
   }
 
+  let status;
+  if (body.status !== undefined && body.status !== '') {
+    if (typeof body.status !== 'string' || !Student.ALLOWED_STATUSES.includes(body.status.trim())) {
+      return res.status(400).json({
+        message: `Status must be one of: ${Student.ALLOWED_STATUSES.join(', ')}.`
+      });
+    }
+    status = body.status.trim();
+  }
+
+  let remarks;
+  if (body.remarks !== undefined) {
+    if (typeof body.remarks !== 'string') {
+      return res.status(400).json({ message: 'Remarks must be text.' });
+    }
+    if (body.remarks.trim().length > 240) {
+      return res.status(400).json({ message: 'Remarks must be 240 characters or fewer.' });
+    }
+    remarks = body.remarks.trim();
+  }
+
   req.studentData = {
     name: body.name,
     course: body.course,
     yearLevel: Number(body.yearLevel),
     email: body.email,
-    contact: body.contact || ''
+    contact: body.contact || '',
+    ...(status !== undefined ? { status } : {}),
+    ...(remarks !== undefined ? { remarks } : {})
   };
 
   next();

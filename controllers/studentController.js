@@ -12,12 +12,21 @@ const canAccessStudent = (req, student) => {
   return student.email === req.user.email;
 };
 
+// Students cannot modify teacher-only fields (status, remarks).
+const sanitizeForRole = (req, data) => {
+  const payload = { ...data };
+  if (!isTeacher(req)) {
+    delete payload.status;
+    delete payload.remarks;
+  }
+  return payload;
+};
+
 // CREATE STUDENT
-// Teachers can create records for any student; students create records owned by their account.
 exports.createStudent = async (req, res, next) => {
   try {
     const payload = {
-      ...(req.studentData || req.body),
+      ...sanitizeForRole(req, req.studentData || req.body),
       ownerId: isTeacher(req) ? null : req.user.id
     };
     const student = await Student.create(payload);
@@ -54,6 +63,10 @@ exports.getStudents = async (req, res, next) => {
       conditions.push({ email: new RegExp(escapeRegex(req.query.email.trim()), 'i') });
     }
 
+    if (typeof req.query.status === 'string' && Student.ALLOWED_STATUSES.includes(req.query.status.trim())) {
+      conditions.push({ status: req.query.status.trim() });
+    }
+
     if (req.query.yearLevel !== undefined && String(req.query.yearLevel).trim() !== '') {
       const year = Number(req.query.yearLevel);
       if (Number.isInteger(year)) {
@@ -68,7 +81,8 @@ exports.getStudents = async (req, res, next) => {
           { name: pattern },
           { course: pattern },
           { email: pattern },
-          { contact: pattern }
+          { contact: pattern },
+          { remarks: pattern }
         ]
       });
     }
@@ -117,9 +131,10 @@ exports.updateStudent = async (req, res, next) => {
       return res.status(403).json({ message: 'You can only update your own student records.' });
     }
 
+    const updates = sanitizeForRole(req, req.studentData || req.body);
     const student = await Student.findByIdAndUpdate(
       req.params.id,
-      { $set: req.studentData || req.body },
+      { $set: updates },
       { returnDocument: 'after', runValidators: true }
     );
     res.status(200).json(student);

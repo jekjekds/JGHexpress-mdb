@@ -228,6 +228,10 @@
           <p id="hero-subtitle" class="subtitle">Manage all registered students, update academic details, and keep your directory organized.</p>
         </div>
         <div class="hero-actions">
+          <button id="export-csv" class="btn-secondary" type="button" hidden>
+            <svg class="icon" aria-hidden="true"><use href="/icons.svg#download"></use></svg>
+            <span>Export CSV</span>
+          </button>
           <button id="refresh" class="btn-secondary" type="button">
             <svg class="icon" aria-hidden="true"><use href="/icons.svg#refresh"></use></svg>
             <span>Refresh</span>
@@ -268,6 +272,31 @@
         </article>
       </section>
 
+      <!-- TEACHER-ONLY CLASS INSIGHTS PANEL -->
+      <section id="teacher-insights" class="insights-grid" aria-label="Teacher class insights" hidden>
+        <article class="insight-card">
+          <div class="insight-head">
+            <div>
+              <h3>Enrollment Status</h3>
+              <p>Click a status to quickly filter the class list.</p>
+            </div>
+            <span class="insight-pill"><svg class="icon" aria-hidden="true"><use href="/icons.svg#shield"></use></svg>Teacher Tools</span>
+          </div>
+          <div id="status-breakdown" class="status-pills-grid"></div>
+        </article>
+
+        <article class="insight-card">
+          <div class="insight-head">
+            <div>
+              <h3>Year Level Distribution</h3>
+              <p>Click a bar to filter students by year level.</p>
+            </div>
+            <span id="enrolled-rate" class="insight-rate">0% Enrolled</span>
+          </div>
+          <div id="year-distribution" class="year-bars"></div>
+        </article>
+      </section>
+
       <section class="panel directory" aria-labelledby="directory-title">
         <div class="directory-header">
           <div>
@@ -277,7 +306,7 @@
           <div class="filter-bar">
             <div class="search-wrap">
               <svg class="icon" aria-hidden="true"><use href="/icons.svg#search"></use></svg>
-              <input id="search" type="search" placeholder="Search name, course, email, or phone…">
+              <input id="search" type="search" placeholder="Search name, course, email, or remarks…">
             </div>
             <select id="filter-course" class="filter-select" aria-label="Filter by course">
               <option value="">All courses</option>
@@ -291,6 +320,19 @@
               <option value="5">Year 5</option>
               <option value="6">Year 6</option>
             </select>
+            <select id="filter-status" class="filter-select" aria-label="Filter by status">
+              <option value="">All statuses</option>
+              <option value="Enrolled">Enrolled</option>
+              <option value="Pending">Pending</option>
+              <option value="Graduated">Graduated</option>
+              <option value="Dropped">Dropped</option>
+            </select>
+            <select id="sort-students" class="filter-select" aria-label="Sort students">
+              <option value="newest">Sort: Newest</option>
+              <option value="name-asc">Sort: Name (A–Z)</option>
+              <option value="year-asc">Sort: Year (1–6)</option>
+              <option value="course-asc">Sort: Course (A–Z)</option>
+            </select>
             <button id="clear-filters" class="btn-subtle" type="button" hidden>Clear</button>
           </div>
         </div>
@@ -301,12 +343,13 @@
               <tr>
                 <th>Student</th>
                 <th>Program &amp; Year</th>
+                <th>Status &amp; Remarks</th>
                 <th>Contact Details</th>
                 <th class="col-actions">Actions</th>
               </tr>
             </thead>
             <tbody id="student-list">
-              <tr><td colspan="4" class="empty">Loading student records…</td></tr>
+              <tr><td colspan="5" class="empty">Loading student records…</td></tr>
             </tbody>
           </table>
         </div>
@@ -383,6 +426,26 @@
               <input id="contact" name="contact" type="tel" placeholder="e.g. 0917 123 4567" maxlength="30" autocomplete="tel">
             </div>
           </div>
+
+          <div id="teacher-fields" class="teacher-fields-group span-2" hidden>
+            <div class="form-field">
+              <label for="status">Academic status</label>
+              <select id="status" name="status" class="form-select">
+                <option value="Enrolled">Enrolled</option>
+                <option value="Pending">Pending</option>
+                <option value="Graduated">Graduated</option>
+                <option value="Dropped">Dropped</option>
+              </select>
+            </div>
+
+            <div class="form-field span-2">
+              <label for="remarks">Teacher remarks <small>Optional · Max 240 chars</small></label>
+              <div class="input-wrap">
+                <svg class="icon" aria-hidden="true"><use href="/icons.svg#note"></use></svg>
+                <input id="remarks" name="remarks" type="text" placeholder="e.g. Dean's Lister, completed Module 8..." maxlength="240">
+              </div>
+            </div>
+          </div>
         </div>
 
         <div class="form-actions">
@@ -394,6 +457,57 @@
         </div>
         <p class="form-note">Fields marked with * are required and validated automatically.</p>
       </form>
+    </section>
+  </dialog>
+
+  <!-- STUDENT DETAIL QUICK-VIEW MODAL -->
+  <dialog id="detail-dialog" aria-labelledby="detail-name">
+    <section class="modal-panel detail-panel">
+      <div class="modal-header">
+        <div class="detail-hero">
+          <span id="detail-avatar" class="student-avatar detail-avatar" aria-hidden="true">JD</span>
+          <div>
+            <div class="detail-title-row">
+              <h2 id="detail-name">Student Name</h2>
+              <span id="detail-status" class="status-badge st-enrolled">Enrolled</span>
+            </div>
+            <p id="detail-program" class="detail-sub">BSIT · Year 3</p>
+          </div>
+        </div>
+        <button id="close-detail-dialog" class="modal-close" type="button" aria-label="Close student details">&times;</button>
+      </div>
+
+      <dl class="detail-grid">
+        <div>
+          <dt>Email address</dt>
+          <dd id="detail-email">—</dd>
+        </div>
+        <div>
+          <dt>Contact number</dt>
+          <dd id="detail-contact">—</dd>
+        </div>
+        <div>
+          <dt>Registered on</dt>
+          <dd id="detail-created">—</dd>
+        </div>
+        <div>
+          <dt>Last updated</dt>
+          <dd id="detail-updated">—</dd>
+        </div>
+      </dl>
+
+      <div class="detail-remarks-box">
+        <span class="detail-remarks-label"><svg class="icon" aria-hidden="true"><use href="/icons.svg#note"></use></svg>Teacher Remarks</span>
+        <p id="detail-remarks">No teacher remarks yet.</p>
+      </div>
+
+      <div class="form-actions">
+        <button id="detail-close-btn" class="btn-secondary" type="button">Close</button>
+        <button id="detail-edit-btn" class="btn-primary" type="button">
+          <svg class="icon" aria-hidden="true"><use href="/icons.svg#edit"></use></svg>
+          <span>Edit student</span>
+        </button>
+      </div>
     </section>
   </dialog>
 
