@@ -94,7 +94,7 @@ let teachers = [];
 let editingId = null;
 let editingTeacherId = null;
 let deletingTarget = null; // { type: 'student' | 'teacher', id: string }
-let viewingStudentId = null;
+let viewingTarget = null; // { type: 'student' | 'teacher', id: string }
 let busy = false;
 let authBusy = false;
 let loadSequence = 0;
@@ -668,9 +668,13 @@ function renderTeachers() {
     avatar.className = `student-avatar tone-${(teacher.name.length + 1) % 4}`;
     avatar.setAttribute('aria-hidden', 'true');
     const details = document.createElement('div');
-    const nameEl = cell('span', teacher.name);
-    nameEl.className = 'student-name';
-    details.append(nameEl);
+    const nameBtn = document.createElement('button');
+    nameBtn.type = 'button';
+    nameBtn.className = 'student-name-btn';
+    nameBtn.dataset.action = 'view';
+    nameBtn.dataset.id = teacher._id;
+    nameBtn.textContent = teacher.name;
+    details.append(nameBtn);
     if (teacher.createdAt) {
       const sub = cell('span', `Added ${formatDate(teacher.createdAt)}`);
       sub.className = 'student-meta-sub';
@@ -697,14 +701,19 @@ function renderTeachers() {
     const actions = document.createElement('td');
     const buttons = document.createElement('div');
     buttons.className = 'row-actions';
-    for (const action of ['Edit', 'Delete']) {
+    const teacherActions = [
+      { label: 'View', action: 'view', iconName: 'eye', cls: 'action-view' },
+      { label: 'Edit', action: 'edit', iconName: 'edit', cls: 'action-edit' },
+      { label: 'Delete', action: 'delete', iconName: 'delete', cls: 'delete-button' }
+    ];
+    for (const item of teacherActions) {
       const button = document.createElement('button');
       button.type = 'button';
-      button.append(icon(action.toLowerCase()), cell('span', action));
-      button.className = action === 'Edit' ? 'action-edit' : 'delete-button';
+      button.append(icon(item.iconName), cell('span', item.label));
+      button.className = item.cls;
       button.dataset.id = teacher._id;
-      button.dataset.action = action.toLowerCase();
-      button.setAttribute('aria-label', `${action} ${teacher.name}`);
+      button.dataset.action = item.action;
+      button.setAttribute('aria-label', `${item.label} ${teacher.name}`);
       button.disabled = busy;
       buttons.append(button);
     }
@@ -784,7 +793,7 @@ function setBusy(value) {
 }
 
 function openDetailModal(student) {
-  viewingStudentId = student._id;
+  viewingTarget = { type: 'student', id: student._id };
   const st = student.status || 'Enrolled';
   const avatar = document.querySelector('#detail-avatar');
   avatar.textContent = initials(student.name);
@@ -794,13 +803,65 @@ function openDetailModal(student) {
   badge.textContent = st;
   badge.className = `status-badge st-${statusKey(st)}`;
   document.querySelector('#detail-program').textContent = `${student.course} · Year ${student.yearLevel}`;
+  document.querySelector('#detail-id').textContent = student._id;
   document.querySelector('#detail-email').textContent = student.email;
   document.querySelector('#detail-contact').textContent = student.contact || 'No contact number';
   document.querySelector('#detail-created').textContent = formatDate(student.createdAt);
   document.querySelector('#detail-updated').textContent = formatDate(student.updatedAt);
+  document.querySelector('#detail-remarks-box').hidden = false;
   document.querySelector('#detail-remarks').textContent =
     student.remarks && student.remarks.trim() ? student.remarks.trim() : 'No teacher remarks added yet.';
+  document.querySelector('#detail-edit-label').textContent = 'Edit student';
   detailDialog.showModal();
+}
+
+async function openTeacherDetailModal(id) {
+  setBusy(true);
+  try {
+    const teacher = await request(`/teachers/${id}`);
+    viewingTarget = { type: 'teacher', id: teacher._id };
+    const avatar = document.querySelector('#detail-avatar');
+    avatar.textContent = initials(teacher.name);
+    avatar.className = `student-avatar detail-avatar tone-${(teacher.name.length + 1) % 4}`;
+    document.querySelector('#detail-name').textContent = teacher.name;
+    const badge = document.querySelector('#detail-status');
+    badge.textContent = teacher.subject;
+    badge.className = 'subject-badge';
+    document.querySelector('#detail-program').textContent = teacher.department;
+    document.querySelector('#detail-id').textContent = teacher._id;
+    document.querySelector('#detail-email').textContent = teacher.email;
+    document.querySelector('#detail-contact').textContent = teacher.contact || 'No contact number';
+    document.querySelector('#detail-created').textContent = formatDate(teacher.createdAt);
+    document.querySelector('#detail-updated').textContent = formatDate(teacher.updatedAt);
+    document.querySelector('#detail-remarks-box').hidden = true;
+    document.querySelector('#detail-edit-label').textContent = 'Edit teacher';
+    detailDialog.showModal();
+  } catch (error) {
+    notify(error.message, true);
+  } finally {
+    setBusy(false);
+  }
+}
+
+async function openEditTeacher(id) {
+  setBusy(true);
+  try {
+    const teacher = await request(`/teachers/${id}`);
+    editingTeacherId = id;
+    for (const field of ['name', 'department', 'subject', 'email', 'contact']) {
+      teacherForm.elements[field].value = teacher[field] ?? '';
+    }
+    document.querySelector('#teacher-form-title').textContent = 'Edit teacher';
+    document.querySelector('#teacher-form-description').textContent =
+      'Update the teacher details below and save your changes.';
+    saveTeacherLabel(true);
+    teacherDialog.showModal();
+  } catch (error) {
+    notify(error.message, true);
+  } finally {
+    setBusy(false);
+  }
+  if (editingTeacherId) teacherForm.elements.name.focus();
 }
 
 async function openEditStudent(id) {
@@ -1125,8 +1186,14 @@ teacherList.addEventListener('click', async event => {
   const button = event.target.closest('button[data-action]');
   if (!button || busy || !isTeacher()) return;
   const id = button.dataset.id;
+  const action = button.dataset.action;
 
-  if (button.dataset.action === 'delete') {
+  if (action === 'view') {
+    await openTeacherDetailModal(id);
+    return;
+  }
+
+  if (action === 'delete') {
     deletingTarget = { type: 'teacher', id };
     const teacher = teachers.find(item => item._id === id);
     document.querySelector('#delete-title').textContent = 'Remove teacher record?';
@@ -1138,34 +1205,23 @@ teacherList.addEventListener('click', async event => {
     return;
   }
 
-  setBusy(true);
-  try {
-    const teacher = await request(`/teachers/${id}`);
-    editingTeacherId = id;
-    for (const field of ['name', 'department', 'subject', 'email', 'contact']) {
-      teacherForm.elements[field].value = teacher[field] ?? '';
-    }
-    document.querySelector('#teacher-form-title').textContent = 'Edit teacher';
-    document.querySelector('#teacher-form-description').textContent =
-      'Update the teacher details below and save your changes.';
-    saveTeacherLabel(true);
-    teacherDialog.showModal();
-  } catch (error) {
-    notify(error.message, true);
-  } finally {
-    setBusy(false);
+  if (action === 'edit') {
+    await openEditTeacher(id);
   }
-  if (editingTeacherId) teacherForm.elements.name.focus();
 });
 
 // ============================================================================
 // DETAIL, DELETE, MODALS & FILTERS
 // ============================================================================
 detailEditBtn.addEventListener('click', async () => {
-  const id = viewingStudentId;
-  if (!id) return;
+  const target = viewingTarget;
+  if (!target) return;
   detailDialog.close();
-  await openEditStudent(id);
+  if (target.type === 'teacher') {
+    await openEditTeacher(target.id);
+  } else {
+    await openEditStudent(target.id);
+  }
 });
 
 closeDetailBtn.addEventListener('click', () => detailDialog.close());
